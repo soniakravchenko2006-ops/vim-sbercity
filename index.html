@@ -1,0 +1,1011 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#103A2B">
+<meta name="description" content="Интерактивный концепт VIM × СберСити: подбор квартиры, интерьера и комплектации.">
+<title>VIM × СберСити</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+/* Layout: prototype stage — topbar with mode switch; mobile = phone frame + screen map, desktop = scaled browser frame */
+:root{
+  --stage:#E9E8E2; --paper:#F7F6F2; --card:#FFFFFF; --ink:#14221C; --muted:#6C7770; --line:#DEE0D8;
+  --green:#103A2B; --green-2:#1D5640; --tint:#E7EFEA; --sber:#21A038; --cream:#EDEBDF; --danger:#B4412F;
+  --f:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;
+  color-scheme:light;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{background:var(--stage);color:var(--ink);font-family:var(--f)}
+html{min-height:100%;scroll-behavior:smooth}
+body{margin:0;min-height:100vh;font-size:14px;line-height:1.4;-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;padding:0}
+input{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--sber);outline-offset:2px}
+.num{font-variant-numeric:tabular-nums}
+
+/* ---------- top bar ---------- */
+.top{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;
+  padding-block:16px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));
+  max-width:1360px;margin:0 auto}
+.brandline{display:flex;align-items:center;gap:12px;min-width:0}
+.vim-word{font-weight:700;letter-spacing:.04em;color:var(--green)}
+.brandline .vim-word{font-size:26px}
+.x{color:var(--muted);font-size:18px}
+.sber{display:inline-flex;align-items:center;gap:6px;font-weight:600;letter-spacing:.02em;color:var(--green);white-space:nowrap}
+.sber svg{flex:none}
+.brandline .sber{font-size:18px}
+.brandline .sub{color:var(--muted);font-size:12px;border-left:1px solid var(--line);padding-left:12px;max-width:260px}
+
+.brand-lockup{display:inline-flex;align-items:baseline;gap:5px;white-space:nowrap;min-width:0;color:var(--green);font-weight:600;letter-spacing:-.025em}
+.brand-lockup .vim-word{font-weight:750;letter-spacing:.035em;color:inherit}
+.brand-lockup .brand-x{font-size:.86em;font-weight:400;opacity:.65}
+.brand-lockup .brand-sber{font-weight:600;letter-spacing:-.035em}
+.brand-lockup.inverse{color:#fff}
+.brand-lockup.inverse .vim-word,.brand-lockup.inverse .brand-sber{color:#fff}
+.brand-over-photo{position:absolute;top:14px;left:50%;transform:translateX(-50%);font-size:15px;text-shadow:0 1px 8px rgba(0,0,0,.55);pointer-events:none}
+.hd .brand-lockup{font-size:20px}
+.brandline .brand-lockup{font-size:24px}
+@media(max-width:440px){.brandline .brand-lockup{font-size:21px}}
+.seg{display:inline-flex;background:var(--card);border:1px solid var(--line);border-radius:999px;padding:4px}
+.seg button{padding:8px 16px;border-radius:999px;font-weight:500;font-size:13px;color:var(--muted)}
+.seg button[aria-pressed="true"]{background:var(--green);color:#fff}
+
+/* ---------- mobile stage ---------- */
+.stage{max-width:1360px;margin:0 auto;padding-bottom:40px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.mob{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:40px;align-items:start}
+.map{justify-self:end;width:250px;padding-top:24px}
+.map h3,.notes h3{font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);font-weight:600;margin:0 0 12px}
+.map ol{list-style:none;margin:0;padding:0;display:grid;gap:2px}
+.map button{width:100%;text-align:left;display:flex;gap:10px;padding:7px 10px;border-radius:10px;font-size:13px;color:var(--muted)}
+.map button span{width:20px;color:var(--ink);opacity:.45;font-variant-numeric:tabular-nums}
+.map button:hover{background:var(--card);color:var(--ink)}
+.map button[aria-current="true"]{background:var(--green);color:#fff}
+.map button[aria-current="true"] span{color:#fff;opacity:.7}
+.notes{padding-top:24px;max-width:280px}
+.notes p{margin:0 0 10px;color:var(--muted);font-size:13px}
+.notes .now{font-size:20px;font-weight:600;color:var(--ink);margin:0 0 6px;text-wrap:balance}
+.notes .hint{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;color:var(--ink)}
+
+.phone{width:392px;height:836px;padding:10px;border-radius:58px;background:#0C1411;box-shadow:0 30px 60px -30px rgba(16,58,43,.45)}
+.phone>.screen{width:100%;height:100%;border-radius:48px;overflow:hidden;position:relative;background:var(--paper)}
+img{max-width:100%}
+button:disabled{opacity:.55;cursor:not-allowed}
+::selection{background:#CFE5D5;color:var(--green)}
+.notch{position:absolute;top:10px;left:50%;transform:translateX(-50%);width:112px;height:32px;border-radius:20px;background:#0C1411;z-index:30;pointer-events:none}
+
+@media (max-width:1100px){.map{display:none}.mob{grid-template-columns:auto minmax(0,1fr)}}
+@media (max-width:760px){.notes{display:none}.mob{grid-template-columns:1fr;justify-items:center}}
+@media (max-width:440px){
+  .stage{padding-left:0;padding-right:0;padding-bottom:0}
+  .phone{width:100%;height:calc(100dvh - 130px);min-height:600px;padding:0;border-radius:0;box-shadow:none;background:none}
+  .phone>.screen{border-radius:0}
+  .notch,.sbar{display:none!important}
+  .brandline .sub{display:none}
+}
+
+/* ---------- screen system ---------- */
+.flow{position:absolute;inset:0;display:flex;flex-direction:column;background:var(--paper)}
+.sbar{height:48px;flex:none;display:flex;align-items:flex-end;justify-content:space-between;padding:0 30px 6px;font-size:14px;font-weight:600;position:relative;z-index:5}
+.sbar .ic{display:flex;gap:5px;align-items:center}
+.sbar.light{color:#fff}
+.embedded .sbar{display:none}
+.fx-in{animation:fx .32s cubic-bezier(.2,.7,.2,1)}
+@keyframes fx{from{opacity:0;transform:translateX(14px)}to{opacity:1;transform:none}}
+.fx-back{animation:fxb .32s cubic-bezier(.2,.7,.2,1)}
+@keyframes fxb{from{opacity:0;transform:translateX(-14px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}.fx-in,.fx-back{animation:none;transition:none}}
+
+.hd{display:flex;align-items:center;justify-content:space-between;padding:10px 22px 6px;flex:none}
+.hd .vim-word{font-size:20px}
+.icon-btn{width:36px;height:36px;display:grid;place-items:center;border-radius:50%;color:inherit}
+.icon-btn:hover{background:rgba(16,58,43,.07)}
+.step{font-size:12px;color:var(--muted)}
+.prog{height:2px;background:var(--line);margin:4px 22px 0;border-radius:2px;overflow:hidden;flex:none}
+.prog i{display:block;height:100%;background:var(--green);transition:width .35s}
+.back-row{padding:8px 22px 0;flex:none}
+.body{flex:1;overflow-y:auto;overflow-x:hidden;padding:12px 22px 16px;scrollbar-width:none}
+.body::-webkit-scrollbar{display:none}
+.foot{flex:none;padding:12px 22px 26px;background:var(--paper)}
+.embedded .foot{padding-bottom:18px}
+h2.q{font-size:22px;line-height:1.2;font-weight:600;margin:6px 0 6px;text-wrap:balance}
+.lead{color:var(--muted);font-size:13px;margin:0 0 18px}
+
+.btn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;height:50px;border-radius:14px;background:var(--green);color:#fff;font-weight:600;font-size:15px;transition:background .2s,transform .1s}
+.btn:hover{background:var(--green-2)}
+.btn:active{transform:scale(.985)}
+.btn[disabled]{background:#9EAAA3;cursor:not-allowed}
+.btn.ghost{background:transparent;color:var(--green);border:1px solid var(--green)}
+.btn.ghost:hover{background:var(--tint)}
+.btn.light{background:var(--cream);color:var(--green)}
+.btn.light:hover{background:#fff}
+.btn.sm{height:42px;font-size:14px;border-radius:12px}
+
+/* options */
+.opts{display:grid;gap:10px}
+.opt{display:flex;align-items:center;gap:14px;width:100%;text-align:left;background:var(--card);border:1.5px solid var(--line);border-radius:16px;padding:10px 14px;min-height:58px;font-size:14px;transition:border-color .15s,background .15s}
+.opt:hover{border-color:#B9C3BC}
+.opt[aria-pressed="true"]{border-color:var(--green-2);background:var(--tint)}
+.opt img{width:76px;height:56px;object-fit:cover;border-radius:10px;flex:none;margin-left:-4px}
+.opt .t{flex:1;min-width:0}
+.box{width:20px;height:20px;border-radius:6px;border:1.5px solid #B4BDB7;flex:none;display:grid;place-items:center;background:#fff}
+.opt[aria-pressed="true"] .box{background:var(--green-2);border-color:var(--green-2);color:#fff}
+.tick{width:22px;height:22px;border-radius:50%;flex:none;display:grid;place-items:center;border:1.5px solid #C6CEC8;color:transparent}
+.opt[aria-pressed="true"] .tick{background:var(--sber);border-color:var(--sber);color:#fff}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.style-card{text-align:left;display:grid;gap:6px;font-size:12px;color:var(--ink)}
+.style-card .ph{position:relative;border-radius:14px;overflow:hidden;border:2px solid transparent;aspect-ratio:4/3;max-width:100%}
+.style-card img{width:100%;height:100%;object-fit:cover;display:block}
+.style-card[aria-pressed="true"] .ph{border-color:var(--green-2)}
+.style-card .ck{position:absolute;top:8px;right:8px;width:22px;height:22px;border-radius:50%;background:rgba(255,255,255,.85);display:grid;place-items:center;color:transparent}
+.style-card[aria-pressed="true"] .ck{background:var(--sber);color:#fff}
+.style-card[aria-pressed="true"] b{color:var(--green-2)}
+.style-card b{font-weight:600}
+
+/* home */
+.hero{position:absolute;inset:0;color:#fff;display:flex;flex-direction:column}
+.hero>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.hero::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(8,20,15,.55) 0%,rgba(8,20,15,0) 28%,rgba(8,20,15,.15) 50%,rgba(8,20,15,.88) 85%)}
+.hero>*:not(img){position:relative;z-index:2}
+.hero .hd{color:#fff}
+.hero .sber{color:#fff;font-size:17px}
+.hero .copy{margin-top:auto;padding:0 26px 30px;display:grid;gap:14px}
+.hero h1{font-size:34px;line-height:1.08;font-weight:500;margin:0;letter-spacing:-.01em}
+.hero p{margin:0;font-size:13px;opacity:.85;max-width:290px}
+.link-row{display:flex;align-items:center;gap:8px;font-size:12px;opacity:.85}
+
+/* Apartment catalog on screen 2 */
+.apt-catalog-head{padding:18px 22px 8px;flex:none}
+.apt-catalog-head .eyebrow{display:block;margin-bottom:6px}
+.apt-catalog-head h2{font-size:24px;line-height:1.12;letter-spacing:-.035em;margin:0 0 7px}
+.apt-catalog-head p{font-size:12px;line-height:1.5;color:var(--muted);margin:0}
+.apt-catalog-list{flex:1;min-height:0;overflow:auto;padding:10px 18px 18px;display:grid;align-content:start;gap:14px;scrollbar-width:none}
+.apt-catalog-list::-webkit-scrollbar{display:none}
+.apt-card{background:#fff;border:1px solid var(--line);border-radius:18px;overflow:hidden;box-shadow:0 8px 22px -20px rgba(16,58,43,.45)}
+.apt-card .visual{height:142px;position:relative;background:var(--tint)}
+.apt-card .visual img{display:block;width:100%;height:100%;object-fit:cover}
+.apt-card .visual .chip{position:absolute;left:12px;top:12px;background:rgba(255,255,255,.92)}
+.apt-card .details{padding:12px 13px 13px;display:grid;gap:8px}
+.apt-card h3{font-size:15px;line-height:1.25;margin:0;font-weight:650}
+.apt-card .price-line{display:flex;align-items:baseline;justify-content:space-between;gap:8px}
+.apt-card .price-line .price{font-size:20px}
+.apt-card .price-line small{font-size:10px;color:var(--muted)}
+.apt-card .btn{height:42px;border-radius:12px;font-size:13px}
+.widget-preview{margin:18px 14px 0;padding:14px;background:#fff;border:1px solid #E0E7E0;border-radius:18px}
+.widget-preview h4{font-size:12px;margin:0 0 10px;font-weight:700}
+.widget-preview-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.widget-preview-item{min-width:0}
+.widget-preview-item img{display:block;width:100%;height:66px;object-fit:cover;border-radius:10px;background:var(--tint)}
+.widget-preview-item b{display:block;font-size:10px;margin-top:6px}
+.widget-preview-item small{display:block;font-size:9px;color:var(--muted);line-height:1.3;margin-top:2px}
+/* apartment */
+.top-img{height:150px;position:relative;flex:none;color:#fff}
+.top-img img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.top-img::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(8,20,15,.55),rgba(8,20,15,.1))}
+.top-img>*:not(img){position:relative;z-index:2}
+.top-img .sber{color:#fff;font-size:17px}
+.crumb{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--muted)}
+.chip{display:inline-block;padding:3px 9px;border-radius:999px;background:var(--tint);color:var(--green-2);font-size:11px;font-weight:500}
+.meta{display:flex;flex-wrap:wrap;gap:6px 14px;color:var(--muted);font-size:12px}
+.meta span{display:inline-flex;align-items:center;gap:5px}
+.plan{background:#fff;border:1px solid var(--line);border-radius:16px;padding:10px;display:grid;place-items:center}
+.plan img{max-height:170px;width:auto;mix-blend-mode:multiply}
+.thumbs{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.thumbs button{border-radius:10px;overflow:hidden;aspect-ratio:4/3;border:2px solid transparent;max-width:100%}
+.thumbs button[aria-pressed="true"]{border-color:var(--green-2)}
+.thumbs img{width:100%;height:100%;object-fit:cover;display:block}
+.price{font-size:24px;font-weight:600;letter-spacing:-.01em}
+.row{display:flex;align-items:center;gap:10px}
+.heart{width:50px;height:50px;flex:none;border-radius:14px;border:1px solid var(--line);display:grid;place-items:center;background:var(--card);color:var(--green)}
+.heart[aria-pressed="true"]{color:#C2453A}
+.heart[aria-pressed="true"] svg path{fill:currentColor}
+.vim-fab{position:absolute;right:18px;bottom:96px;z-index:6;display:flex;align-items:center;gap:10px;padding:8px 14px 8px 8px;border-radius:999px;background:var(--green);color:#fff;box-shadow:0 10px 24px -8px rgba(16,58,43,.6);font-size:12px;line-height:1.2;text-align:left}
+.vim-fab b{display:grid;place-items:center;width:36px;height:36px;border-radius:50%;background:var(--cream);color:var(--green);font-size:12px;letter-spacing:.04em}
+.vim-fab{animation:pulse 2.6s ease-in-out infinite}
+@keyframes pulse{0%,100%{box-shadow:0 10px 24px -8px rgba(16,58,43,.6),0 0 0 0 rgba(33,160,56,.35)}50%{box-shadow:0 10px 24px -8px rgba(16,58,43,.6),0 0 0 10px rgba(33,160,56,0)}}
+@media (prefers-reduced-motion:reduce){.vim-fab{animation:none}}
+
+/* widget sheet */
+.wtop{height:190px;flex:none;position:relative;color:#fff;overflow:hidden}
+.wtop img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 48%;filter:brightness(.62)}
+.wtop:after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(5,20,13,.35),rgba(5,20,13,.05) 50%,rgba(5,20,13,.28));pointer-events:none}
+.wtop .hd{padding-top:20px;align-items:center}
+.widget-body{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;padding:14px 0 20px;scrollbar-width:none}
+.widget-body::-webkit-scrollbar{display:none}
+.widget-body .sheet{margin:0 14px;padding:22px 20px 18px}
+.widget-body .feats{padding-top:18px}
+@media(max-height:740px){.wtop{height:155px}.widget-body .sheet{padding:18px 18px 16px}.widget-body .feats{padding-top:12px}}
+.wtop>*:not(img){position:relative;z-index:2}
+.sheet{margin:-70px 14px 0;background:var(--card);border-radius:22px;padding:20px 20px 18px;position:relative;z-index:3;box-shadow:0 20px 40px -20px rgba(0,0,0,.35)}
+.sheet .x-btn{position:absolute;top:10px;right:10px}
+.sheet .vim-word{font-size:20px}
+.sheet h3{font-size:19px;line-height:1.2;margin:10px 0 8px;font-weight:600;text-wrap:balance}
+.sheet p{color:var(--muted);font-size:13px;margin:0 0 16px}
+.sheet .small{text-align:center;color:var(--muted);font-size:12px;margin-top:10px}
+.feats{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;padding:18px 18px 0}
+.feat{display:grid;justify-items:center;gap:6px;font-size:11px;color:var(--muted);text-align:center}
+.feat i{width:44px;height:44px;border-radius:14px;background:var(--card);border:1px solid var(--line);display:grid;place-items:center;color:var(--green)}
+
+/* result */
+.done-ic{width:54px;height:54px;border-radius:50%;border:2px solid var(--green);display:grid;place-items:center;margin:8px auto 10px;color:var(--green)}
+.center{text-align:center}
+.carousel{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;margin:0 -22px;padding:4px 22px 8px;scrollbar-width:none}
+.carousel::-webkit-scrollbar{display:none}
+.res{flex:0 0 86%;scroll-snap-align:center;background:var(--card);border:1px solid var(--line);border-radius:18px;overflow:hidden;text-align:left;transition:transform .15s}
+.res:hover{transform:translateY(-2px)}
+.res img{width:100%;aspect-ratio:16/10;object-fit:cover;display:block;max-width:100%}
+.res .in{padding:12px 14px 14px;display:grid;gap:6px}
+.res .badge{justify-self:start}
+.res h4{margin:0;font-size:15px;font-weight:600}
+.dots{display:flex;justify-content:center;gap:6px;margin-top:6px}
+.dots i{width:6px;height:6px;border-radius:50%;background:var(--line)}
+.dots i.on{background:var(--green);width:16px;border-radius:3px}
+
+/* apartment view */
+.gal{position:relative;height:250px;flex:none}
+.gal img{width:100%;height:100%;object-fit:cover;display:block}
+.gal .ov{position:absolute;inset:0;display:flex;justify-content:space-between;align-items:flex-start;padding:14px 14px;color:#fff}
+.gal .ov .icon-btn{background:rgba(0,0,0,.28);backdrop-filter:blur(4px)}
+.gal .count{position:absolute;left:14px;bottom:12px;background:rgba(0,0,0,.45);color:#fff;font-size:11px;padding:3px 9px;border-radius:999px}
+.gal .nav{position:absolute;left:10px;right:10px;top:50%;transform:translateY(-50%);display:flex;align-items:center;justify-content:space-between;pointer-events:none}
+.gal .nav button{pointer-events:auto;display:grid;place-items:center;flex:none;width:38px;height:38px;border-radius:50%;background:rgba(12,20,17,.48);color:#fff;backdrop-filter:blur(5px);box-shadow:0 3px 12px rgba(0,0,0,.12)}
+.gal .nav button.next svg{transform:rotate(180deg)}
+.gal .nav button:hover{background:rgba(12,20,17,.72)}
+.tabs{display:flex;gap:4px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:3px}
+.tabs button{flex:1;padding:8px 4px;border-radius:9px;font-size:12px;font-weight:500;color:var(--muted)}
+.tabs button[aria-pressed="true"]{background:var(--green);color:#fff}
+
+/* interior */
+.sw{display:flex;gap:10px}
+.sw button{width:32px;height:32px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1px var(--line)}
+.sw button[aria-pressed="true"]{box-shadow:0 0 0 2px var(--green-2)}
+.total{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;display:grid;gap:8px}
+.total .ln{display:flex;justify-content:space-between;font-size:13px;color:var(--muted)}
+.total .ln b{color:var(--ink);font-weight:500}
+.total .sum{display:flex;justify-content:space-between;align-items:baseline;border-top:1px solid var(--line);padding-top:8px;font-weight:600}
+.total .sum b{font-size:20px}
+.reveal{animation:rv .4s ease}
+@keyframes rv{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+
+/* tour */
+.tour{position:relative;border-radius:18px;overflow:hidden;aspect-ratio:4/3;background:#222;max-width:100%}
+.tour img{position:absolute;top:0;left:0;height:100%;width:150%;max-width:none;object-fit:cover}
+.tour.playing img{animation:pan 9s ease-in-out infinite alternate}
+@keyframes pan{from{transform:translateX(0)}to{transform:translateX(-33.3%)}}
+@media (prefers-reduced-motion:reduce){.tour.playing img{animation:none}}
+.tour .playb{position:absolute;inset:0;display:grid;place-items:center;align-content:center;gap:8px;color:#fff;background:rgba(0,0,0,.28);font-size:13px;font-weight:500}
+.tour .playb span{width:58px;height:58px;border-radius:50%;border:2px solid #fff;display:grid;place-items:center;background:rgba(0,0,0,.2)}
+.tour .live{position:absolute;left:12px;top:12px;background:rgba(0,0,0,.5);color:#fff;font-size:11px;padding:4px 10px;border-radius:999px;display:flex;gap:6px;align-items:center}
+.tour .live i{width:6px;height:6px;border-radius:50%;background:#4ADE80}
+.tour .compass{position:absolute;right:12px;bottom:12px;color:#fff;background:rgba(0,0,0,.4);border-radius:999px;padding:4px 10px;font-size:11px}
+
+/* lead */
+.mini{display:flex;gap:12px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:10px}
+.mini img{width:92px;height:76px;object-fit:cover;border-radius:10px;flex:none}
+.mini .t{display:grid;gap:3px;align-content:center;min-width:0}
+.mini h4{margin:0;font-size:13px;font-weight:600}
+.field{display:grid;gap:6px}
+.field label{font-size:12px;color:var(--muted)}
+.field input{height:46px;border-radius:12px;border:1px solid var(--line);background:var(--card);padding:0 14px;font-size:14px;outline:none}
+.field input:focus{border-color:var(--green-2);box-shadow:0 0 0 3px var(--tint)}
+.field.err input{border-color:var(--danger)}
+.field .e{font-size:11px;color:var(--danger)}
+.consent{display:flex;gap:10px;align-items:flex-start;font-size:12px;color:var(--muted);text-align:left}
+.consent .box{margin-top:1px}
+.consent[aria-checked="true"] .box{background:var(--green-2);border-color:var(--green-2);color:#fff}
+.contacts{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.contacts button{display:grid;justify-items:center;gap:6px;font-size:11px;color:var(--muted);padding:6px 0}
+.contacts i{width:42px;height:42px;border-radius:50%;border:1px solid var(--line);display:grid;place-items:center;color:var(--green);background:var(--card)}
+
+/* done */
+.dark{position:absolute;inset:0;color:#fff;display:flex;flex-direction:column;background:var(--green)}
+.dark>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.5}
+.dark::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(16,58,43,.85),rgba(16,58,43,.6) 50%,rgba(10,30,22,.95))}
+.dark>*:not(img){position:relative;z-index:2}
+.dark .mid{flex:1;display:grid;align-content:center;justify-items:center;gap:12px;text-align:center;padding:0 30px}
+.dark .ring{width:72px;height:72px;border-radius:50%;border:2px solid rgba(255,255,255,.85);display:grid;place-items:center}
+.dark .ring svg{stroke-dasharray:40;stroke-dashoffset:40;animation:draw .6s .2s ease forwards}
+@keyframes draw{to{stroke-dashoffset:0}}
+@media (prefers-reduced-motion:reduce){.dark .ring svg{animation:none;stroke-dashoffset:0}}
+.dark h2{font-size:24px;margin:6px 0 0;font-weight:600}
+.dark p{margin:0;opacity:.8;font-size:13px}
+.save{display:flex;gap:12px;align-items:center;border:1px solid rgba(255,255,255,.25);border-radius:16px;padding:12px 14px;margin:0 22px 26px;text-align:left;background:rgba(255,255,255,.06);color:#fff;width:calc(100% - 44px)}
+.save i{width:38px;height:38px;border-radius:10px;border:1px solid rgba(255,255,255,.35);display:grid;place-items:center;flex:none}
+.save small{display:block;opacity:.6;font-size:11px}
+
+/* menu */
+.menu-list{display:grid;gap:2px;padding:6px 14px}
+.menu-list button{display:flex;align-items:center;gap:14px;padding:13px 10px;border-radius:12px;font-size:15px;text-align:left}
+.menu-list button:hover{background:var(--card)}
+.menu-list i{color:var(--green);display:grid}
+.promo{margin:auto 14px 22px;border-radius:20px;overflow:hidden;position:relative;color:#fff;height:210px}
+.promo img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.promo::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(16,58,43,.92),rgba(16,58,43,.35))}
+.promo>div{position:relative;z-index:2;padding:22px;display:grid;gap:12px;height:100%;align-content:end}
+.promo .sber{color:#fff;font-size:18px}
+.promo p{margin:0;font-size:13px;opacity:.9;max-width:190px}
+
+/* toast */
+.toast{position:absolute;left:50%;bottom:110px;transform:translateX(-50%) translateY(10px);background:var(--ink);color:#fff;padding:10px 16px;border-radius:12px;font-size:12px;opacity:0;pointer-events:none;transition:.25s;z-index:40;width:max-content;max-width:86%;text-align:center}
+.toast.on{opacity:1;transform:translateX(-50%)}
+
+/* ---------- desktop ---------- */
+.desk-wrap{width:100%;overflow:hidden;padding-top:8px}
+.browser{width:1280px;transform-origin:top left;border-radius:16px;overflow:hidden;background:var(--paper);box-shadow:0 30px 60px -30px rgba(16,58,43,.4);border:1px solid var(--line)}
+.chrome{height:40px;background:#E1E0D9;display:flex;align-items:center;gap:14px;padding:0 14px}
+.chrome .dots3{display:flex;gap:6px}
+.chrome .dots3 i{width:11px;height:11px;border-radius:50%;background:#C9C8C0}
+.chrome .url{flex:1;max-width:520px;margin:0 auto;height:26px;border-radius:8px;background:var(--paper);display:flex;align-items:center;padding:0 12px;font-size:12px;color:var(--muted)}
+.chrome .tabsw{display:flex;gap:4px}
+.chrome .tabsw button{font-size:12px;padding:5px 12px;border-radius:8px;color:var(--muted)}
+.chrome .tabsw button[aria-pressed="true"]{background:var(--paper);color:var(--ink)}
+.dnav{height:64px;display:flex;align-items:center;gap:40px;padding:0 48px;background:var(--paper);border-bottom:1px solid var(--line)}
+.dnav .sber{font-size:20px}
+.dnav nav{display:flex;gap:28px;font-size:13px;color:var(--ink)}
+.dnav nav a{color:inherit;text-decoration:none;cursor:pointer}
+.dnav .r{margin-left:auto;display:flex;gap:18px;align-items:center;font-size:13px}
+.dhero{position:relative;height:520px;background:var(--green);color:#fff;overflow:hidden}
+.dhero>img{position:absolute;right:0;top:0;height:100%;width:100%;object-fit:cover;object-position:center 60%}
+.dhero::before{content:"";position:absolute;inset:0;z-index:1;background:linear-gradient(90deg,rgba(16,58,43,.92) 18%,rgba(16,58,43,.55) 45%,rgba(16,58,43,.05) 75%)}
+.dhero .tx{position:relative;z-index:2;padding:110px 48px 0;max-width:620px;display:grid;gap:18px}
+.dhero .eb{font-size:13px;opacity:.8}
+.dhero h1{font-size:46px;line-height:1.08;font-weight:500;margin:0;letter-spacing:-.015em}
+.dhero p{margin:0;opacity:.85;font-size:15px;max-width:440px}
+.dhero .ctas{display:flex;gap:16px;align-items:center;margin-top:10px}
+.dhero .ctas .btn{width:auto;padding:0 26px;height:46px}
+.dw{position:absolute;right:48px;top:60px;z-index:3;width:340px;background:var(--card);color:var(--ink);border-radius:22px;padding:24px;box-shadow:0 30px 50px -20px rgba(0,0,0,.45)}
+.dw .x-btn{position:absolute;top:12px;right:12px}
+.dw h3{font-size:20px;line-height:1.2;margin:10px 0 8px;font-weight:600}
+.dw p{margin:0 0 18px;color:var(--muted);font-size:13px}
+.dw .small{text-align:center;color:var(--muted);font-size:12px;margin-top:10px}
+.dw .feats{padding:18px 0 0}
+.dw-min{position:absolute;right:48px;bottom:30px;z-index:3}
+.choose{padding:36px 48px 44px;display:grid;gap:18px}
+.choose h2{margin:0;font-size:26px;font-weight:500}
+.chips{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.chips button{padding:9px 18px;border-radius:999px;border:1px solid var(--line);font-size:13px;background:var(--card)}
+.chips button[aria-pressed="true"]{background:var(--tint);border-color:var(--green-2);color:var(--green-2);font-weight:500}
+.chips .sp{margin-left:auto;color:var(--muted);font-size:13px}
+.chips .btn{width:auto;padding:0 26px;height:42px}
+.cards{display:grid;grid-template-columns:repeat(3,1fr);gap:20px}
+.dcard{background:var(--card);border:1px solid var(--line);border-radius:18px;overflow:hidden;text-align:left;transition:transform .15s,box-shadow .15s}
+.dcard:hover{transform:translateY(-3px);box-shadow:0 18px 30px -20px rgba(16,58,43,.4)}
+.dcard img{width:100%;height:200px;object-fit:cover;display:block}
+.dcard .in{padding:16px 18px 18px;display:grid;gap:8px}
+.dcard h4{margin:0;font-size:16px;font-weight:600}
+
+.dapt{display:grid;grid-template-columns:minmax(0,1fr) 400px;min-height:720px}
+.dapt .l{padding:28px 48px 40px;display:grid;gap:18px;align-content:start}
+.dapt h1{margin:0;font-size:32px;font-weight:500}
+.dapt .media{display:grid;grid-template-columns:240px minmax(0,1fr);gap:20px;align-items:stretch}
+.dapt .media .plan img{max-height:230px}
+.dapt .media .big{border-radius:16px;overflow:hidden;height:300px;position:relative}
+.dapt .media .big img{width:100%;height:100%;object-fit:cover;display:block;transition:opacity .3s}
+.stats{display:flex;gap:48px}
+.stats b{display:block;font-size:22px;font-weight:600}
+.stats span{font-size:12px;color:var(--muted)}
+.dapt .buy{display:flex;align-items:center;gap:16px}
+.dapt .buy .btn{width:auto;padding:0 26px}
+.dtabs{display:flex;gap:28px;border-bottom:1px solid var(--line);font-size:13px}
+.dtabs button{padding:12px 0;color:var(--muted);border-bottom:2px solid transparent;margin-bottom:-1px}
+.dtabs button[aria-pressed="true"]{color:var(--green);border-color:var(--green);font-weight:500}
+.vpanel{background:var(--green);color:#fff;padding:26px 26px 30px;display:grid;gap:16px;align-content:start;margin:16px 16px 16px 0;border-radius:22px}
+.vpanel .hd2{display:flex;justify-content:space-between;align-items:center}
+.vpanel .vim-word{color:#fff;font-size:22px}
+.vpanel .rec{font-size:11px;padding:4px 10px;border-radius:999px;background:rgba(255,255,255,.12)}
+.vpanel h3{margin:0;font-size:20px;font-weight:600;line-height:1.2}
+.vpanel p{margin:0;font-size:13px;opacity:.75}
+.vstyles{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.vstyles button{display:grid;gap:6px;font-size:11px;color:rgba(255,255,255,.75);text-align:center}
+.vstyles img{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:10px;border:2px solid transparent;display:block}
+.vstyles button[aria-pressed="true"] img{border-color:#9FE3B0}
+.vstyles button[aria-pressed="true"]{color:#fff}
+.vprev{border-radius:14px;overflow:hidden;height:180px}
+.vprev img{width:100%;height:100%;object-fit:cover;display:block}
+.vtotal{display:flex;justify-content:space-between;align-items:flex-end}
+.vtotal small{display:block;font-size:11px;opacity:.65}
+.vtotal b{font-size:24px;font-weight:600}
+.vpanel .btn.out{background:transparent;border:1px solid rgba(255,255,255,.4);color:#fff}
+.vpanel .btn.out:hover{background:rgba(255,255,255,.08)}
+.vpanel .btn.wh{background:var(--cream);color:var(--green)}
+
+/* modal */
+.modal{position:fixed;inset:0;z-index:100;background:rgba(10,24,18,.55);backdrop-filter:blur(3px);display:grid;place-items:center;padding:16px}
+.modal .panel{width:392px;max-width:100%;height:min(760px,calc(100dvh - 32px));border-radius:26px;overflow:hidden;position:relative;background:var(--paper);box-shadow:0 30px 70px -20px rgba(0,0,0,.5)}
+
+/* Restore the original SberCity-only lockup on screens 1–2 and the promo footer. */
+.hero .sber{color:#fff;font-size:17px;text-shadow:0 1px 8px rgba(0,0,0,.2)}
+.top .sber{color:var(--green);font-size:20px}
+.promo .sber{color:#fff;font-size:18px}
+/* More intentional, less empty start screen for the VIM widget */
+.widget-kicker{display:flex;align-items:center;gap:7px;color:var(--green-2);font-size:10px;font-weight:750;letter-spacing:.13em;margin:0 30px 10px 0}
+.kicker-dot{width:7px;height:7px;border-radius:50%;background:var(--sber);box-shadow:0 0 0 4px rgba(33,160,56,.12)}
+.sheet h3{font-size:21px;line-height:1.13;letter-spacing:-.035em;margin:0 0 10px;max-width:290px}
+.sheet p{font-size:13px;line-height:1.55;margin-bottom:18px;max-width:290px}
+.sheet .btn{box-shadow:0 8px 16px -10px rgba(16,58,43,.65)}
+.btn-arrow{display:inline-grid;place-items:center;transform:rotate(180deg)}
+.btn-arrow svg{width:17px;height:17px}
+.widget-time{display:flex;align-items:center;justify-content:center;gap:7px;flex-wrap:wrap;color:var(--muted);font-size:10px;margin-top:13px}
+.widget-time b{color:var(--ink);font-weight:650}
+.time-icon{display:grid;place-items:center;width:16px;height:16px;border-radius:50%;background:var(--tint);color:var(--green-2)}
+.time-icon svg{width:10px;height:10px}
+.time-sep{width:3px;height:3px;border-radius:50%;background:#B7C0B9;margin:0 2px}
+.widget-body .sheet{padding:25px 20px 18px}
+.interior-visual{position:relative;display:block!important;flex:none!important;width:100%;height:236px!important;min-height:236px;max-height:236px;overflow:hidden;background:#e9e3d8;box-shadow:0 12px 24px -18px rgba(0,0,0,.35)}
+.interior-visual img{display:block;width:100%;height:100%;object-fit:cover;transition:opacity .2s}
+.interior-tag{position:absolute;left:12px;bottom:12px;padding:7px 10px;border-radius:999px;background:rgba(255,255,255,.9);color:var(--green);font-size:9px;font-weight:750;letter-spacing:.09em;backdrop-filter:blur(8px)}
+.eyebrow{font-size:9px;letter-spacing:.14em;font-weight:750;color:var(--green-2)}
+.interior-style-note{margin:8px 0 0;font-size:11px;color:var(--muted)}
+.interior-style-note b{color:var(--ink);font-weight:650}
+.sw-label{font-size:12px;font-weight:650;margin-bottom:-8px}
+.sw button{transition:transform .16s,box-shadow .16s}
+.sw button[aria-pressed="true"]{transform:scale(1.08);box-shadow:0 0 0 2px var(--paper),0 0 0 4px var(--green-2)}
+.interior-note{display:flex;align-items:flex-start;gap:10px;padding:12px;border-radius:14px;background:#EEF2ED;color:#526159;font-size:11px;line-height:1.45}
+.note-icon{display:grid;place-items:center;flex:none;width:28px;height:28px;border-radius:9px;background:#fff;color:var(--green)}
+.note-icon svg{width:17px;height:17px}
+@media(max-height:740px){.interior-visual{height:190px!important;min-height:190px;max-height:190px}.interior-note{padding:9px}.widget-kicker{margin-bottom:7px}.widget-time{margin-top:9px}}
+
+
+.widget-body .feats{padding:20px 18px 0;gap:8px}
+.widget-body .feat{font-size:10px;gap:7px}
+.widget-body .feat i{width:48px;height:48px;border-radius:16px;background:#fff;box-shadow:0 5px 16px -13px rgba(16,58,43,.5)}
+.widget-reassurance{margin:22px 14px 0;padding:13px 14px;display:flex;align-items:center;gap:10px;border:1px solid #E0E7E0;border-radius:16px;background:rgba(255,255,255,.55)}
+.reassurance-icon{display:grid;place-items:center;width:32px;height:32px;flex:none;border-radius:11px;background:#E2F0E4;color:var(--green-2)}
+.reassurance-icon svg{width:19px;height:19px}
+.widget-reassurance>span:nth-child(2){display:grid;gap:3px;min-width:0}
+.widget-reassurance b{font-size:11px;font-weight:700}
+.widget-reassurance small{font-size:9px;color:var(--muted)}
+.reassurance-arrow{margin-left:auto;transform:rotate(180deg);color:var(--green-2)}
+.reassurance-arrow svg{width:16px;height:16px}
+
+
+/* Latest refinements: catalogue CTA and apartment gallery */
+.apt-vim-foot{padding:10px 16px 18px!important;background:linear-gradient(180deg,rgba(247,249,246,.94),#F7F9F6)}
+.apt-vim-cta{border-radius:18px;padding:13px;background:#103B2D;color:#fff;display:grid;grid-template-columns:auto 1fr;gap:8px 10px;align-items:center;box-shadow:0 10px 24px -12px rgba(16,59,45,.65)}
+.apt-vim-lockup{display:flex;gap:5px;align-items:baseline;white-space:nowrap;font-size:15px}.apt-vim-lockup b{letter-spacing:.04em}.apt-vim-lockup span{opacity:.65}.apt-vim-lockup strong{font-weight:600}
+.apt-vim-copy{display:grid;gap:3px}.apt-vim-copy b{font-size:12px}.apt-vim-copy small{font-size:10px;line-height:1.35;color:rgba(255,255,255,.75)}
+.apt-vim-cta .btn{grid-column:1/-1;height:44px;background:#D9F0D7;color:#123B2C;font-size:13px;border-radius:12px}.apt-vim-cta .btn svg{transform:rotate(180deg)}
+.apt-main-gallery{height:290px;position:relative;flex:none;overflow:hidden;background:#dfe5df}
+.apt-main-gallery>.apt-hero-image{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center;display:block}
+.apt-main-gallery>.sbar{position:absolute;top:0;left:0;right:0;height:48px;padding:10px 24px 7px;align-items:flex-end;background:linear-gradient(180deg,rgba(0,0,0,.38),transparent);z-index:3;color:#fff}
+.apt-main-gallery .ov{position:absolute;inset:48px 0 auto;height:44px;display:flex;justify-content:space-between;align-items:center;padding:0 14px;z-index:4;color:#fff}
+.apt-main-gallery .ov .icon-btn{background:rgba(0,0,0,.34);backdrop-filter:blur(6px)}
+.apt-main-gallery .count{left:auto;right:14px;bottom:12px;z-index:3}
+.apt-back-btn{margin:0!important;align-self:center}
+.apt-view-body{padding:14px 16px 18px!important;gap:12px!important}
+.gallery-caption{display:grid;gap:3px}.gallery-caption b{font-size:13px}.gallery-caption span{font-size:10px;line-height:1.4;color:var(--muted)}
+.gallery-thumbs{display:flex;gap:8px;overflow-x:auto;overflow-y:hidden;padding:1px 1px 5px;scroll-snap-type:x mandatory;scrollbar-width:thin}
+.gallery-thumbs button{position:relative;flex:0 0 88px;width:88px;aspect-ratio:4/3;height:auto;border-radius:11px;overflow:hidden;scroll-snap-align:start;background:#e6ebe6}
+.gallery-thumbs button[aria-pressed="true"]{border-color:var(--green-2);box-shadow:0 0 0 1px var(--green-2)}
+.gallery-thumbs img{width:100%;height:100%;object-fit:cover;display:block}
+.gallery-thumbs button span{position:absolute;left:0;right:0;bottom:0;padding:13px 4px 4px;background:linear-gradient(transparent,rgba(0,0,0,.66));color:#fff;font-size:8px;text-align:left;line-height:1.2}
+.apt-view-heading{display:flex;align-items:center;justify-content:space-between;gap:8px}.apt-fit-pill{font-size:10px;color:#216343;background:#E3F1E6;border-radius:999px;padding:6px 9px;white-space:nowrap}
+.apt-price-card{display:flex;justify-content:space-between;align-items:center;gap:10px;border:1px solid var(--line);border-radius:15px;padding:12px;background:#fff}.apt-price-card>div{display:grid;gap:3px}.apt-price-card>div>span{font-size:10px;color:var(--muted)}.apt-price-card .price{font-size:21px}.apt-price-card small{font-size:9px;line-height:1.4;color:var(--muted);text-align:right}
+.apt-info-card{display:flex;gap:10px;padding:13px;border-radius:15px;background:#EEF4EF;border:1px solid #DCE7DD}.apt-info-icon{width:34px;height:34px;border-radius:11px;background:#fff;color:var(--green);display:grid;place-items:center;flex:none}.apt-info-card b{font-size:12px}.apt-info-card p{font-size:10px;line-height:1.5;color:var(--muted);margin:4px 0 0}
+.apt-details-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.apt-details-grid>div{padding:11px 8px;border-radius:13px;background:#fff;border:1px solid var(--line);display:grid;gap:4px}.apt-details-grid b{font-size:16px}.apt-details-grid span{font-size:9px;color:var(--muted)}
+.foot-inline{padding-top:2px}.foot-inline .btn{height:46px;font-size:13px}
+.plan p{font-size:10px;line-height:1.4;color:var(--muted);text-align:center;margin:6px 0 0}
+@media(max-height:740px){.apt-main-gallery{height:245px}.apt-vim-foot{padding-bottom:12px!important}}
+
+
+
+.box{color:transparent}
+.lotcard{gap:12px!important;padding:6px 18px 14px!important}.crumbs{font-size:11px;color:var(--muted)}
+.lot-plan{position:relative;background:#fff;border:1px solid var(--line);border-radius:18px;padding:12px;display:grid;place-items:center}.lot-plan .chip{position:absolute;left:12px;top:12px}.lot-plan img{max-height:190px;width:auto;mix-blend-mode:multiply}
+.lot-main h2{margin:0;font-size:22px;font-weight:600}.lot-price{font-size:26px;font-weight:650;letter-spacing:-.02em;margin:2px 0}.lot-main small{color:var(--muted);font-size:11px;line-height:1.5;display:block}
+.lot-fin{display:flex;justify-content:space-between;align-items:center;gap:10px;background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px 14px}.lot-fin b{font-size:14px}.lot-fin small{display:block;font-size:11px;color:var(--muted)}.lot-fin button{font-size:11px;letter-spacing:.06em;text-transform:uppercase;border:1px solid var(--line);border-radius:8px;padding:8px 12px}
+.lot-note{margin:0;font-size:12px;color:var(--muted);line-height:1.5}
+.gal .nav{z-index:4}.gallery-thumbs button{border:0!important;opacity:.55;border-radius:8px}.gallery-thumbs button[aria-pressed="true"]{opacity:1;box-shadow:0 0 0 2px var(--ink)}
+.room-chips{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none}.room-chips button{flex:none;padding:8px 14px;border-radius:999px;border:1px solid var(--line);background:#fff;font-size:12px}.room-chips button[aria-pressed="true"]{background:var(--ink);color:#fff;border-color:var(--ink)}
+.pw{position:relative;display:inline-block;line-height:0}.pw img{display:block}.pin{position:absolute;width:16px;height:16px;border-radius:50%;background:#9AA59E;border:2px solid #fff;transform:translate(-50%,-50%);box-shadow:0 1px 4px rgba(0,0,0,.3)}.pin[aria-pressed="true"]{background:var(--sber);width:22px;height:22px;box-shadow:0 0 0 6px rgba(33,160,56,.25)}
+.tbody{margin-top:4px}.tbody.plan{padding:18px}.tbody.plan img{max-height:300px;width:auto;mix-blend-mode:multiply}
+.fins{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}.fin{background:#fff;border:1px solid var(--line);border-radius:16px;overflow:hidden;display:grid}.fin img{width:100%;height:150px;object-fit:cover}.fin b{padding:12px 14px 2px;font-size:14px}.fin small{padding:0 14px 12px;font-size:11px;color:var(--muted)}
+.tnote{font-size:13px;color:var(--muted);margin:12px 0 0}.lnk{color:var(--green-2);text-decoration:underline;font-size:13px}
+.big2{position:relative;border-radius:16px;overflow:hidden;height:340px}.big2 img{width:100%;height:100%;object-fit:cover}.big2 .chip{position:absolute;left:14px;top:14px;background:rgba(255,255,255,.92)}
+.about{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}.about>div{background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px 16px}.about small{display:block;color:var(--muted);font-size:12px}.about b{font-size:18px}
+
+.chips2{display:flex;gap:8px;padding:0 22px 8px;flex:none}.chips2 button{padding:7px 14px;border-radius:999px;border:1px solid var(--line);background:#fff;font-size:12px}.chips2 button[aria-pressed="true"]{background:var(--ink);color:#fff;border-color:var(--ink)}
+.apt-card2{display:grid;grid-template-columns:108px 1fr;gap:12px;background:#fff;border:1px solid var(--line);border-radius:18px;padding:12px}
+.apt-card2 .pl{background:var(--paper);border-radius:12px;display:grid;place-items:center;padding:6px}.apt-card2 .pl img{max-height:100px;width:auto;mix-blend-mode:multiply}
+.apt-card2 .det{display:grid;gap:3px;align-content:start}.apt-card2 h3{margin:0;font-size:15px;font-weight:650}.apt-card2 .price{font-size:18px}.apt-card2 small{font-size:10px;color:var(--muted)}
+.vbtn{margin-top:6px;height:36px;border-radius:10px;background:var(--tint);color:var(--green);font-size:12px;font-weight:650;display:flex;align-items:center;justify-content:center;gap:6px}.vbtn svg{transform:rotate(180deg)}.vbtn:hover{background:#D7E7DC}
+.gstrip{position:absolute;inset:0;display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;overscroll-behavior-x:contain;background:#dfe5df}.gstrip::-webkit-scrollbar{display:none}
+.gstrip img{flex:0 0 100%;width:100%;height:100%;object-fit:cover;scroll-snap-align:center;display:block}
+.thumbs6{display:grid;grid-template-columns:repeat(6,1fr);gap:6px}.thumbs6 button{aspect-ratio:1;border-radius:8px;overflow:hidden;opacity:.5;padding:0;transition:opacity .15s}.thumbs6 button[aria-pressed="true"]{opacity:1;box-shadow:0 0 0 2px var(--ink)}.thumbs6 img{width:100%;height:100%;object-fit:cover;display:block}
+.tourbody{display:flex;flex-direction:column;gap:14px;padding-top:0}.tourbody>*{flex:none}.tourbody .tour{aspect-ratio:auto;height:210px}
+.chars>div{display:flex;justify-content:space-between;padding:13px 2px;border-bottom:1px solid var(--line);font-size:14px}.chars span{color:var(--muted)}
+
+.snav{height:64px;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;padding:0 24px;background:#fff;border-bottom:1px solid #D5DDE2;font-size:13px}
+.snav nav{display:flex;gap:22px}.snav nav a{cursor:pointer}.slogo{display:grid;justify-items:center;line-height:1}.slogo b{font-size:10px;letter-spacing:.1em;margin-top:-3px}
+.sr{display:flex;align-items:center;gap:18px;justify-content:flex-end}.sico{display:grid;color:#222}.sico[aria-pressed="true"],.ticons button[aria-pressed="true"]{color:#D8433A}.sico[aria-pressed="true"] svg path,.ticons button[aria-pressed="true"] svg path{fill:currentColor}
+.wr{padding:12px 20px;border-radius:4px;background:linear-gradient(90deg,#9A8DF2,#78A8E6);color:#fff;font-weight:500}
+.sbpage{background:#EEF2F5;padding:18px 24px 40px;color:#1B1B1B}.sbgrid{display:grid;grid-template-columns:minmax(0,1fr) 400px;gap:16px;align-items:start}.sbl,.sbr{display:grid;gap:14px}
+.sbcard{background:#fff;padding:22px 24px}.pvwrap{min-height:470px;display:grid}.pv{position:relative;display:grid;place-items:center;min-height:470px;overflow:hidden}
+.ptag{position:absolute;left:4%;top:0;border:1px solid #D5DDE2;box-shadow:0 1px 4px rgba(0,0,0,.08);padding:10px 16px;display:grid;line-height:1.25;background:#fff;z-index:2}.ptag b{font-size:20px}.ptag span{font-size:15px;font-weight:500}
+.compass{position:absolute;right:16%;top:0}.pimg{max-height:400px;width:auto;mix-blend-mode:multiply;transition:transform .2s}
+.zoom{position:absolute;right:4%;top:40%;display:grid;background:#EEF2F5;z-index:2}.zoom button{width:44px;height:44px;font-size:22px;color:#444}
+.pdir{position:absolute;bottom:4px;left:0;right:0;text-align:center;font-size:12px;color:#5C6B73}
+.ptabs{display:inline-flex;background:#EEF2F5;margin-top:10px}.ptabs button{padding:16px 22px;font-size:15px}.ptabs button[aria-pressed="true"]{background:#363F4D;color:#fff}.ptabs .vt{color:#1D6B4A;font-weight:600}.ptabs .vt[aria-pressed="true"]{background:#103A2B;color:#fff}
+.stat4{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}.stat4 small{display:block;color:#7A8A93;font-size:13px}.stat4 b{font-size:20px;font-weight:500}
+.thead{display:flex;justify-content:space-between;gap:10px}.thead h1{font-size:24px;margin:0;font-weight:500;line-height:1.2}.sprice{font-size:34px;color:#3E8F96;font-weight:500;margin-top:6px}.ticons{display:flex;gap:14px;font-size:24px;color:#222}
+.srows{margin-top:26px;display:grid;gap:14px}.srows div{display:flex;justify-content:space-between;font-size:15px}.srows span{color:#5C6B73}.srows b{font-weight:400}.tl{color:#5CB8A0;font-style:normal}
+.stags{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}.stags span{background:#EEF2F5;padding:8px 14px;font-size:14px}
+.sh{font-size:26px;font-weight:500;margin:0 0 18px}.fopt{display:flex;align-items:center;gap:22px;border:1px solid #C9D3D9;font-size:19px}.fic{width:70px;height:70px;background:#EEF2F5;display:grid;place-items:center;font-size:28px;color:#9AA9B2}
+.vimteaser{margin-top:14px;width:100%;display:flex;align-items:center;gap:14px;padding:14px;border:1.5px dashed #2E9A55;background:#F2FAF4;text-align:left}.vimteaser .vl{width:44px;height:44px;border-radius:12px;background:#103A2B;color:#fff;display:grid;place-items:center;font-size:13px;letter-spacing:.04em;flex:none}.vimteaser b{display:block;font-size:14px}.vimteaser small{font-size:12px;color:#5C6B73}.vimteaser .go{margin-left:auto;font-size:20px;color:#1D6B4A;animation:bob 1.6s ease-in-out infinite}@keyframes bob{50%{transform:translateY(4px)}}
+.feat2{display:flex;gap:14px;background:#EEF2F5;padding:16px;margin-bottom:10px;align-items:center}.feat2 i{width:38px;height:38px;background:#C9D6DC;flex:none}.feat2 b{display:block;font-size:17px;font-weight:500}.feat2 small{font-size:13px;color:#5C6B73}
+.vimsec{margin-top:22px;background:#103A2B;color:#fff;border-radius:22px;padding:32px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:32px;scroll-margin-top:70px}
+.vimsec.pulse{animation:vp 1.4s ease}@keyframes vp{0%,100%{box-shadow:0 0 0 0 rgba(95,214,130,0)}30%{box-shadow:0 0 0 10px rgba(95,214,130,.35)}}
+.vtop{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px}.vtop .brand-lockup{font-size:20px}.vtop .rec{font-size:11px;padding:4px 10px;border-radius:999px;background:rgba(255,255,255,.14)}
+.vimsec h2{font-size:34px;line-height:1.1;margin:0 0 10px;font-weight:600;letter-spacing:-.02em}.vimsec p{margin:0 0 18px;opacity:.8;font-size:14px}
+.vst{display:grid;grid-template-columns:repeat(6,1fr);gap:8px}.vst button{display:grid;gap:5px;font-size:10px;text-align:center;color:rgba(255,255,255,.75)}.vst img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:10px;border:2px solid transparent}.vst button[aria-pressed="true"]{color:#fff}.vst button[aria-pressed="true"] img{border-color:#9FE3B0}
+.vsum{margin-top:18px;background:rgba(255,255,255,.07);border-radius:14px;padding:14px 16px;display:grid;gap:7px}.vsum .ln{display:flex;justify-content:space-between;font-size:13px;opacity:.85}.vsum .sum{display:flex;justify-content:space-between;align-items:baseline;border-top:1px solid rgba(255,255,255,.2);padding-top:9px;font-weight:600}.vsum .sum b{font-size:24px}
+.vcta{display:flex;gap:10px;margin-top:16px;flex-wrap:wrap}.vcta .btn{width:auto;padding:0 20px;height:44px;font-size:13px}.vcta .btn.out{background:transparent;border:1px solid rgba(255,255,255,.4);color:#fff}.vcta .btn.wh{background:var(--cream);color:var(--green)}
+.ba{position:relative;height:380px;border-radius:16px;overflow:hidden;--p:50%}.ba .i{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}.ba .pl{position:absolute;inset:0;background:#fff;clip-path:inset(0 calc(100% - var(--p)) 0 0);display:grid;place-items:center}.ba .pl img{max-height:88%;mix-blend-mode:multiply}
+.ba .bar{position:absolute;top:0;bottom:0;left:var(--p);width:3px;margin-left:-1px;background:#fff;box-shadow:0 0 12px rgba(0,0,0,.4);pointer-events:none}.ba .bar::after{content:"↔";position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:36px;height:36px;border-radius:50%;background:#fff;color:#103A2B;display:grid;place-items:center;font-size:16px}
+.ba input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:ew-resize;margin:0}.lb{position:absolute;bottom:12px;padding:5px 11px;border-radius:999px;background:rgba(16,58,43,.85);color:#fff;font-size:11px;pointer-events:none}.lb.l{left:12px}.lb.r{right:12px}
+.proof{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:14px}.proof div{background:rgba(255,255,255,.07);border-radius:12px;padding:12px}.proof b{display:block;font-size:20px}.proof span{font-size:11px;opacity:.7}
+.vimv{background:#222}.pimg2{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}.vbadge{position:absolute;left:14px;top:14px;background:rgba(16,58,43,.88);color:#fff;font-size:12px;padding:6px 12px;border-radius:999px}
+.vchips{position:absolute;left:14px;bottom:14px;display:flex;gap:6px;flex-wrap:wrap;max-width:70%}.vchips button{padding:7px 12px;border-radius:999px;background:rgba(255,255,255,.9);font-size:12px}.vchips button[aria-pressed="true"]{background:#103A2B;color:#fff}
+.vopen{position:absolute;right:14px;bottom:14px;background:#fff;color:#103A2B;padding:10px 16px;border-radius:10px;font-weight:600;font-size:13px}
+.dtoast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%) translateY(10px);background:#14221C;color:#fff;padding:10px 16px;border-radius:12px;font-size:12px;opacity:0;pointer-events:none;transition:.25s;z-index:200}.dtoast.on{opacity:1;transform:translateX(-50%)}
+
+/* v3: баланс колонок на десктопе, бронирование, сноска */
+.featgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px}.featgrid .feat2{margin-bottom:0}
+.bookrow{display:flex;gap:10px;margin-top:18px;align-items:stretch}.bookbtn{flex:1;border:0;cursor:pointer;font-size:15px}
+.vimbtn{flex:1;display:flex;align-items:center;justify-content:center;gap:10px;border:1.5px solid #2E9A55;background:#F2FAF4;color:#103A2B;font-weight:600;font-size:14px;padding:12px 14px;border-radius:4px}
+.vimbtn b{display:grid;place-items:center;width:34px;height:28px;border-radius:7px;background:#103A2B;color:#fff;font-size:11px;letter-spacing:.04em}
+.vimbtn:hover{background:#E4F4E8}
+.disc{max-width:1360px;margin:0 auto;padding:0 24px 28px;font-size:11px;line-height:1.5;color:var(--muted)}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="brandline">
+    <span id="sberTop"></span>
+    <span class="sub">Интерактивный прототип виджета: подбор квартиры, интерьера и комплектации</span>
+  </div>
+  <div class="seg" role="group" aria-label="Версия">
+    <button id="modeMob" aria-pressed="true">Мобильная</button>
+    <button id="modeDesk" aria-pressed="false">Десктоп</button>
+  </div>
+</header>
+
+<main class="stage">
+  <section id="mobView" class="mob">
+    <aside class="map">
+      <h3>Экраны флоу</h3>
+      <ol id="map"></ol>
+    </aside>
+    <div class="phone"><div class="screen" id="phone"><div class="notch"></div></div></div>
+    <aside class="notes">
+      <h3>Сейчас на экране</h3>
+      <p class="now" id="nowTitle"></p>
+      <p id="nowText"></p>
+    </aside>
+  </section>
+  <section id="deskView" hidden>
+    <div class="desk-wrap" id="deskWrap"><div class="browser" id="browser"></div></div>
+  </section>
+</main>
+<p class="disc">Площадь, цена, этаж, корпус и характеристики лотов — по данным страниц sbercity.ru на момент сохранения. Планировки — условные схемы. Интерьеры и стоимость комплектации — демонстрационная визуализация VIM, отправка заявки не подключена к CRM.</p>
+<div class="modal" id="modal" hidden><div class="panel" id="modalPanel" role="dialog" aria-modal="true" aria-label="Подбор квартиры VIM"></div></div>
+
+<script>
+/* ================================================================
+   IMAGE SETTINGS — здесь удобно менять изображения.
+   1) Положите JPG / PNG / WebP в папку images рядом с index.html.
+   2) Замените путь у нужного ключа ниже, например: "images/my-room.jpg".
+   3) Или просто замените файл в images, сохранив его имя.
+   Не удаляйте ключи: они используются в разных экранах прототипа.
+   ================================================================ */
+const IMG = {
+  "cityd": "images/cityd.jpg",  // Обложка сайта и экран подтверждения
+  "ls_family": "images/ls_family.jpg",  // Иллюстрация семейного сценария
+  "st_classic": "images/st_classic.jpg",  // Стиль: классика
+  "ls_active": "images/ls_active.jpg",  // Иллюстрация активного образа жизни
+  "st_minimal": "images/st_minimal.jpg",  // Стиль: минимализм
+  "plan": "images/plan.jpg",  // Планировка квартиры
+  "st_modern": "images/st_modern.jpg",  // Стиль: современный
+  "st_eco": "images/st_eco.jpg",  // Стиль: эко
+  "dining": "images/dining.jpg",  // Столовая
+  "living3": "images/living3.jpg",  // Спальня / дополнительные ракурсы
+  "st_scandi": "images/st_scandi.jpg",  // Стиль: скандинавский
+  "city": "images/city.jpg",  // Главный экран мобильной версии и промо
+  "ls_travel": "images/ls_travel.jpg",  // Иллюстрация сценария «Путешествую»
+  "living2": "images/living2.jpg",  // Кухня-гостиная
+  "living": "images/living.jpg",  // Гостиная / виджет VIM
+  "ls_work": "images/ls_work.jpg",  // Иллюстрация сценария «Работаю из дома»
+  "cityw": "images/cityw.jpg",  // Шапка карточки квартиры
+  "st_loft": "images/st_loft.jpg"  // Стиль: лофт
+};
+const $=s=>document.querySelector(s);
+// Graceful fallback: a missing image never breaks the rest of the prototype.
+document.addEventListener('error', event => {
+  const img = event.target;
+  if (img instanceof HTMLImageElement && !img.dataset.fallbackApplied) {
+    img.dataset.fallbackApplied = 'true';
+    img.alt = img.alt || 'Изображение недоступно';
+    img.style.background = 'linear-gradient(135deg,#E7EFEA,#D8E2DA)';
+    img.style.objectFit = 'contain';
+    img.removeAttribute('src');
+  }
+}, true);
+// Escape user-entered text before inserting it into a template string / HTML attribute.
+const esc = value => String(value ?? '').replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+const rub=n=>Number(n||0).toLocaleString('ru-RU').replace(/,/g,' ')+' ₽';
+const ic={
+ back:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>',
+ arrowL:'<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M19 12H5m6-6l-6 6 6 6"/></svg>',
+ close:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>',
+ burger:'<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>',
+ heart:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg>',
+ check:'<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
+ checkBig:'<svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
+ play:'<svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13l11-6.5z"/></svg>',
+ pause:'<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M7 5h4v14H7zM13 5h4v14h-4z"/></svg>',
+ phone:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a1 1 0 0 1-1 1A16 16 0 0 1 4 5a1 1 0 0 1 1-1z"/></svg>',
+ chat:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="M4 20l1.4-4A8 8 0 1 1 8.3 18.6z"/></svg>',
+ plane:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="M21 4L3 11l6 2 2 6 3-4 4 3z"/><path d="M9 13l8-6"/></svg>',
+ home:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M4 11l8-6 8 6v8a1 1 0 0 1-1 1h-4v-5h-6v5H5a1 1 0 0 1-1-1z"/></svg>',
+ search:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5" stroke-linecap="round"/></svg>',
+ sofa:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M5 11V8a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v3"/><path d="M3 12a2 2 0 0 1 4 0v2h10v-2a2 2 0 0 1 4 0v5H3z"/><path d="M5 17v2M19 17v2"/></svg>',
+ cube:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z"/><path d="M4 7.5l8 4.5 8-4.5M12 12v9"/></svg>',
+ info:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="12" r="8.5"/><path d="M12 11v5M12 8v.5" stroke-linecap="round"/></svg>',
+ file:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M7 3h7l5 5v12a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z"/><path d="M14 3v5h5M9 13h6M9 17h4"/></svg>',
+ area:'<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M4 10h6v10"/></svg>',
+ floor:'<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M4 20h5v-5h5v-5h6"/></svg>',
+ hash:'<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M9 4L7 20M17 4l-2 16M4 9h16M3 15h16"/></svg>',
+ apt:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><rect x="4" y="3" width="16" height="18" rx="1.5"/><path d="M8 7h2M14 7h2M8 11h2M14 11h2M10 21v-4h4v4"/></svg>',
+ coin:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="12" r="8.5"/><path d="M10 8h3a2.5 2.5 0 0 1 0 5h-3V8zM10 13v4M8.5 15h4" stroke-linecap="round"/></svg>',
+ send:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><rect x="4" y="5" width="16" height="14" rx="2"/><path d="M4 8l8 5 8-5"/></svg>',
+};
+const sberLogo=(sz=18)=>{
+  const size = Number.isFinite(Number(sz)) && Number(sz) > 0 ? Number(sz) : 18;
+  return '<svg width="'+size+'" height="'+size+'" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="9.5" stroke="currentColor" stroke-width="2.2"/><path d="M7.5 12l3.2 3.2L20 6" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+};
+const SBER=(sz=18)=>`<span class="brand-lockup"><span class="vim-word">VIM</span><span class="brand-x">×</span><span class="brand-sber">СберСити</span></span>`;
+const SBER_CITY=(sz=18)=>`<span class="sber">${sberLogo(sz)}СБЕР СИТИ</span>`;
+$('#sberTop').outerHTML=SBER();
+
+/* ---------- data ---------- */
+const LIFE=[{id:'work',t:'Работаю из дома',img:'ls_work'},{id:'travel',t:'Часто путешествую',img:'ls_travel'},{id:'family',t:'Семья с детьми',img:'ls_family'},{id:'active',t:'Активный образ жизни',img:'ls_active'}];
+const STYLES=[
+ {id:'modern',t:'Современный',col:'Современная классика',sw:['#C9C3B6','#5F7E6E','#E8D6BF','#B98E6E','#A9A9A6'],furn:2900000,img:'st_modern'},
+ {id:'minimal',t:'Минимализм',col:'Чистый минимализм',sw:['#EDEBE6','#CFCAC0','#8F8B83','#3B3A37','#D9C7A8'],furn:2350000,img:'st_minimal'},
+ {id:'classic',t:'Классика',col:'Тёплая классика',sw:['#E6D8C3','#A57E57','#6B4E35','#C9B79A','#F3EEE5'],furn:3650000,img:'st_classic'},
+ {id:'scandi',t:'Скандинавский',col:'Северный свет',sw:['#F2EFE8','#D7C4A3','#9DB0A3','#6F7F86','#C9A27E'],furn:2600000,img:'st_scandi'},
+ {id:'loft',t:'Лофт',col:'Городской лофт',sw:['#3E3A36','#8C6A4E','#B7AFA3','#5C5F5A','#C48A5A'],furn:3100000,img:'st_loft'},
+ {id:'eco',t:'Эко-стиль',col:'Природные материалы',sw:['#DCCFB5','#7E8C5E','#B08D62','#F0E9DA','#5E6B4A'],furn:2750000,img:'st_eco'},
+];
+const INTERIOR_PALETTES=[
+ {name:'Современная',caption:'Чистые линии, спокойные фактуры и сбалансированные оттенки.',img:'st_modern'},
+ {name:'Природная',caption:'Тёплое дерево, натуральные материалы и мягкие зелёные акценты.',img:'st_eco'},
+ {name:'Тёплая',caption:'Сливочные оттенки, выразительные текстуры и уютное освещение.',img:'st_classic'},
+ {name:'Северная',caption:'Светлая база, натуральное дерево и ощущение простора.',img:'st_scandi'},
+ {name:'Городская',caption:'Графичные детали, фактурные поверхности и выразительный характер.',img:'st_loft'}
+];
+const AREA=[{id:'s',t:'До 50 м²',pref:1},{id:'m',t:'50–70 м²',pref:0},{id:'l',t:'70–100 м²',pref:0},{id:'xl',t:'Более 100 м²',pref:2}];
+const BUDGET=[{id:'b1',t:'До 40 млн ₽',max:40e6},{id:'b2',t:'40–60 млн ₽',max:60e6},{id:'b3',t:'60–90 млн ₽',max:90e6},{id:'b4',t:'Более 90 млн ₽',max:1e9}];
+const EXTRAS=['Вид на воду','Терраса / балкон','Мастер-спальня','Гардеробная','Кладовая','Парковка'];
+/* Лоты — данные со страниц sbercity.ru (квартал В16), как сохранены пользователем. Планировки — условные схемы. */
+const APTS=[
+ {rooms:'2-комнатная квартира',short:'2-комн.',area:77.32,live:33.79,ceil:'4,47',floor:1,tot:10,no:'425',corp:7,sec:10,beds:2,price:39255364,ppm:507700,
+  tags:['Увеличенные потолки','Мастер-спальня','Вид на город'],
+  feats:[['Увеличенные потолки','Больше света и воздуха в комнатах'],['Мастер-спальня','С повышенным уровнем комфорта']],
+  gal:['living','living2','living3','dining','st_modern','st_scandi']},
+ {rooms:'1-комнатная квартира',short:'1-комн.',area:45.37,live:13.08,ceil:'3,12',floor:5,tot:10,no:'502',corp:8,sec:11,beds:1,price:27956994,ppm:616200,
+  tags:['Лоджия','Вид на город'],
+  feats:[['Лоджия','Остеклённая зона для отдыха']],
+  gal:['living3','living2','dining','living','st_minimal','st_eco']},
+ {rooms:'3-комнатная квартира',short:'3-комн.',area:110.23,live:47.18,ceil:'3,12',floor:3,tot:10,no:'488',corp:8,sec:11,beds:3,price:61541409,ppm:558300,
+  tags:['Гардеробная','Лоджия','Мастер-спальня','Постирочная','Вид на город','Вид во внутренний двор'],
+  feats:[['Гардеробная','Отдельное место для хранения вещей'],['Лоджия','Остеклённая зона для отдыха'],['Мастер-спальня','С повышенным уровнем комфорта'],['Постирочная','Для стирки и хранения бытовых вещей']],
+  gal:['dining','living','living2','living3','st_classic','st_loft']},
+];
+const KEYS='До 30.12.2028', CLS='Баланс', QUARTER='В16';
+/* стоимость мебели, света и техники масштабируется по площади (демо-расчёт VIM) */
+const furnFor=(a,st)=>Math.round(st.furn*a.area/68.4/10000)*10000;
+/* ---- условные схемы планировок (по одной на лот), pins = точки 3D-тура в % ---- */
+const PLANS=[
+ {rooms:[['bed','Мастер-спальня',40,90,120,130],['bed','Спальня',40,220,120,90],['liv','Кухня-гостиная',160,90,200,140],['hall','Прихожая',160,230,90,80],['bath','С/у',250,230,60,80],['bath','С/у',310,230,50,80]],pins:[[60,38],[80,42],[68,52],[25,39]]},
+ {rooms:[['bed','Спальня',60,110,120,150],['liv','Кухня-гостиная',180,110,160,160],['hall','Прихожая',60,260,120,70],['bath','С/у',180,270,90,60],['loggia','Лоджия',270,270,70,60]],pins:[[58,42],[72,52],[64,60],[30,46]]},
+ {rooms:[['liv','Гостиная-кухня',30,60,170,130],['bed','Мастер-спальня',200,60,170,130],['bed','Спальня',30,190,120,150],['hall','Прихожая',150,190,80,90],['ward','Гардеробная',150,280,80,60],['bath','С/у',230,190,70,80],['laun','Постирочная',230,270,70,70],['loggia','Лоджия',300,190,70,150]],pins:[[22,28],[34,34],[30,42],[71,31]]}
+];
+const _planCache={};
+function planSvg(i){
+  const P=PLANS[i],g=[],R=P.rooms;
+  const minX=Math.min(...R.map(r=>r[2])),minY=Math.min(...R.map(r=>r[3])),maxX=Math.max(...R.map(r=>r[2]+r[4])),maxY=Math.max(...R.map(r=>r[3]+r[5]));
+  const fills={liv:'#F7F5EE',bed:'#F4F1E8',hall:'#EFEDE4',bath:'#E3EDF0',ward:'#EFEAE0',laun:'#E6EDF0',loggia:'#DCEEF4'};
+  R.forEach(([k,n,x,y,w,h])=>{
+    const cx=x+w/2,cy=y+h/2;
+    g.push(`<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${fills[k]}" stroke="#1F2A25" stroke-width="4" stroke-linejoin="round"/>`);
+    if(k==='bed'){const bw=Math.min(56,w*.5),bh=Math.min(62,h-52);g.push(`<rect x="${cx-bw/2}" y="${cy-bh/2+12}" width="${bw}" height="${bh}" rx="4" fill="#fff" stroke="#9AA59E" stroke-width="1.5"/><rect x="${cx-bw/2+4}" y="${cy-bh/2+16}" width="${bw/2-6}" height="11" rx="3" fill="#E6E2D6"/><rect x="${cx+2}" y="${cy-bh/2+16}" width="${bw/2-6}" height="11" rx="3" fill="#E6E2D6"/>`)}
+    if(k==='liv'){const sw=Math.min(84,w*.46);g.push(`<rect x="${cx-sw/2}" y="${y+h-36}" width="${sw}" height="22" rx="6" fill="#fff" stroke="#9AA59E" stroke-width="1.5"/><rect x="${cx-22}" y="${y+h-72}" width="44" height="22" rx="4" fill="#EDE7DA" stroke="#B8B2A4" stroke-width="1.2"/>`)}
+    if(k==='bath'){g.push(`<rect x="${x+7}" y="${y+h-32}" width="${w-14}" height="22" rx="7" fill="#fff" stroke="#9AA59E" stroke-width="1.5"/><circle cx="${cx}" cy="${y+h-50}" r="6" fill="#fff" stroke="#9AA59E" stroke-width="1.5"/>`)}
+    const fs=(w<100||h<70)?9:11;
+    g.push(`<text x="${cx}" y="${y+17}" text-anchor="middle" font-size="${fs}" font-weight="600" fill="#4A5650" font-family="Inter,Arial,sans-serif">${n}</text>`);
+    /* окна по внешним стенам */
+    if(['bed','liv','loggia'].includes(k)){
+      const win=(x1,y1,x2,y2)=>g.push(`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#6FB1C8" stroke-width="6" stroke-linecap="butt"/>`);
+      if(y===minY)win(x+w*.2,y,x+w*.8,y);
+      if(y+h===maxY)win(x+w*.2,y+h,x+w*.8,y+h);
+      if(x===minX)win(x,y+h*.25,x,y+h*.75);
+      if(x+w===maxX)win(x+w,y+h*.2,x+w,y+h*.8);
+    }
+  });
+  const T=planTf(i);
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" width="400" height="400"><g transform="translate(200 200) scale(${T.sc.toFixed(4)}) translate(${-T.mx} ${-T.my})">${g.join('')}</g></svg>`;
+}
+function planTf(i){const R=PLANS[i].rooms,minX=Math.min(...R.map(r=>r[2])),minY=Math.min(...R.map(r=>r[3])),maxX=Math.max(...R.map(r=>r[2]+r[4])),maxY=Math.max(...R.map(r=>r[3]+r[5]));return{mx:(minX+maxX)/2,my:(minY+maxY)/2,sc:Math.min(370/(maxX-minX),370/(maxY-minY))}}
+/* позиция точки 3D-тура на схеме, % от изображения */
+function planPin(i,k){const T=planTf(i),[px,py]=PLANS[i].pins[k];return[((px*4-T.mx)*T.sc+200)/4,((py*4-T.my)*T.sc+200)/4].map(v=>Math.round(v*10)/10)}
+const planURI=i=>_planCache[i]||(_planCache[i]='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(planSvg(i)));
+const meta=a=>`<div class="meta num"><span>${ic.area}${String(a.area).replace('.',',')} м²</span><span>${ic.floor}${a.floor} из ${a.tot} этаж</span><span>${ic.hash}кв. ${a.no}</span></div>`;
+
+const ROOMS=[['living','Гостиная','Зона отдыха с диваном и ТВ. Мебель и свет подобраны из каталога в выбранном стиле.','' ,[32,58]],['living2','Кухня-гостиная','Кухня и гостиная в одном пространстве. Кухню можно выбрать у партнёров СберСити.','',[62,38]],['dining','Столовая','Обеденная группа рядом с кухней. Состав и цена мебели видны в проекте.','',[72,70]],['living3','Спальня','Спокойная зона для сна с системами хранения и текстилем.','',[24,26]]].map(x=>[x[0],x[1],x[2],x[4]]);
+const GL=['Гостиная','Кухня-гостиная','Спальня','Столовая','Современный стиль','Скандинавский стиль'];
+const SCREENS=[
+ ['home','Главная СберСити','Вход в сценарий: главная страница застройщика в мобильной версии.'],
+ ['apt','Каталог квартир','Обычный каталог СберСити. Кнопка у каждой квартиры и плашка внизу ведут в подбор VIM.'],
+ ['widget','Виджет VIM','Стартовый экран подбора с отдельным заголовком, изображением и карточкой действий.'],
+ ['q1','Вопрос 1. Образ жизни','Выбор одного сценария жизни. От него зависит подборка.'],
+ ['q2','Вопрос 2. Стиль интерьера','Можно выбрать несколько стилей. Первый выбранный станет основой визуализации.'],
+ ['q3','Вопрос 3. Площадь','Диапазон площади влияет на порядок квартир в подборке.'],
+ ['q4','Вопрос 4. Бюджет','Бюджет отсекает варианты дороже лимита.'],
+ ['q5','Вопрос 5. Доп. параметры','Необязательный шаг с пожеланиями.'],
+ ['result','Результат подбора','Три варианта, листаются свайпом. Первый лучше всего подходит под ответы.'],
+ ['view','Страница квартиры','Галерея интерьеров, вкладки «Планировка», «Интерьер» и «3D-тур».'],
+ ['interior','Интерьер квартиры','Коллекция под выбранный стиль и расчёт цены с мебелью.'],
+ ['tour','3D-тур','Демонстрация прогулки по квартире.'],
+ ['lead','Заявка','Финальная подборка и короткая форма для отдела продаж.'],
+ ['done','Подтверждение','Заявка отправлена, можно вернуться на сайт.'],
+ ['menu','Меню','Навигация виджета VIM.'],
+];
+
+/* ---------- Flow ---------- */
+class Flow{
+  constructor(root,opt={}){
+    this.root=root;this.opt=opt;
+    this.s={screen:opt.start||'home',hist:[],life:'work',styles:opt.styles||['modern'],area:'',budget:'',fil:'all',extras:[],apt:opt.apt||0,photo:0,tab:'plan',sw:0,priced:false,fav:false,playing:false,room:0,name:'',phone:'',consent:false,errors:{},resIdx:0};
+    root.classList.toggle('embedded',!!opt.embedded);
+    root.addEventListener('click',e=>this.click(e));
+    root.addEventListener('input',e=>{const t=e.target;if(t.dataset.f){this.s[t.dataset.f]=t.value;if(this.s.errors[t.dataset.f]){delete this.s.errors[t.dataset.f];t.parentElement.classList.remove('err');const er=t.parentElement.querySelector('.e');er&&er.remove()}}});
+    this.render();
+  }
+  get style(){return STYLES.find(x=>x.id===this.s.styles[0])||STYLES[0]}
+  ranked(){
+    const pref=(AREA.find(a=>a.id===this.s.area)||{pref:0}).pref, max=(BUDGET.find(b=>b.id===this.s.budget)||{max:1e9}).max;
+    const order=[pref,...[0,1,2].filter(i=>i!==pref)];
+    const fit=order.filter(i=>APTS[i].price<=max), rest=order.filter(i=>APTS[i].price>max);
+    return [...fit,...rest];
+  }
+  go(to,push=true){
+    if(push&&to!==this.s.screen)this.s.hist.push(this.s.screen);
+    this.dir=push?'in':'back';this.s.screen=to;this.render();this.opt.onChange&&this.opt.onChange(to);
+  }
+  back(){const p=this.s.hist.pop();if(p){this.dir='back';this.s.screen=p;this.render();this.opt.onChange&&this.opt.onChange(p)}else if(this.opt.embedded)this.opt.onClose()}
+  closeVim(){if(this.opt.embedded)return this.opt.onClose();this.s.hist=[];this.go('apt',false)}
+  toast(t){let el=this.root.querySelector('.toast');if(!el){el=document.createElement('div');el.className='toast';this.root.appendChild(el)}el.textContent=t;el.classList.add('on');clearTimeout(this.tt);this.tt=setTimeout(()=>el.classList.remove('on'),2200)}
+  click(e){
+    const b=e.target.closest('[data-a]');if(!b)return;
+    const a=b.dataset.a,v=b.dataset.v,s=this.s;
+    switch(a){
+      case 'go':this.go(v);break;
+      case 'back':this.back();break;
+      case 'results':if(s.hist[s.hist.length-1]==='result')s.hist.pop();this.dir='back';s.screen='result';this.render();this.opt.onChange&&this.opt.onChange('result');break;
+      case 'close':this.closeVim();break;
+      case 'life':s.life=v;this.render(true);break;
+      case 'style':{const i=s.styles.indexOf(v);if(i>=0){if(s.styles.length>1)s.styles.splice(i,1)}else s.styles.push(v);s.sw=0;s.priced=false;this.render(true);break}
+      case 'area':s.area=v;this.render(true);break;
+      case 'budget':s.budget=v;this.render(true);break;
+      case 'extra':{const i=s.extras.indexOf(v);i>=0?s.extras.splice(i,1):s.extras.push(v);this.render(true);break}
+      case 'pick':s.apt=+v;s.photo=0;s.tab='int';this.go('view');break;
+      case 'fil':s.fil=v;this.render(true);break;
+       case 'aptvim':s.apt=+v;this.go('widget');break;
+       case 'photo':{const g=this.root.querySelector('[data-strip]');if(g)g.scrollTo({left:+v*g.clientWidth,behavior:'smooth'});break}
+      case 'pnav':{const n=APTS[s.apt].gal.length;s.photo=(s.photo+(+v)+n)%n;this.render(true);break}
+      case 'tab':s.tab=v;if(v==='int3')return this.go('interior');if(v==='3d')return this.go('tour');this.render(true);break;
+      case 'sw':s.sw=+v;this.render(true);break;
+      case 'price':s.priced=true;this.render(true);break;
+      case 'fav':s.fav=!s.fav;this.render(true);this.toast(s.fav?'Добавлено в избранное':'Убрано из избранного');break;
+      case 'play':s.playing=!s.playing;this.render(true);break;
+      case 'room':s.room=+v;this.render(true);break;
+      case 'consent':s.consent=!s.consent;this.render(true);break;
+      case 'submit':{s.errors={};if(s.name.trim().length<2)s.errors.name='Введите имя';if(s.phone.replace(/\D/g,'').length<10)s.errors.phone='Нужно 10 цифр номера';if(!s.consent)s.errors.consent=1;if(Object.keys(s.errors).length){this.render(true);return}this.go('done');break}
+      case 'home':s.hist=[];if(this.opt.embedded)return this.opt.onClose();this.go('home',false);break;
+      case 'toast':this.toast(v);break;
+      case 'menu':this.go('menu');break;
+      case 'resdot':{const c=this.root.querySelector('.carousel');c&&c.children[+v].scrollIntoView({behavior:'smooth',inline:'center',block:'nearest'});break}
+    }
+  }
+  sbar(light){return `<div class="sbar ${light?'light':''}"><span class="num">9:41</span><span class="ic"><svg width="17" height="11" viewBox="0 0 17 11" fill="currentColor"><rect x="0" y="7" width="3" height="4" rx="1"/><rect x="4.5" y="5" width="3" height="6" rx="1"/><rect x="9" y="2.5" width="3" height="8.5" rx="1"/><rect x="13.5" y="0" width="3" height="11" rx="1"/></svg><svg width="25" height="12" viewBox="0 0 25 12" fill="none"><rect x=".5" y=".5" width="21" height="11" rx="3" stroke="currentColor" opacity=".5"/><rect x="2" y="2" width="16" height="8" rx="1.8" fill="currentColor"/><rect x="23" y="4" width="1.6" height="4" rx=".8" fill="currentColor" opacity=".5"/></svg></span></div>`}
+  vhd(step,close=true){
+    const n=step?`<span class="step num">${step}/6</span>`:'';
+    return `<div class="hd"><span class="brand-lockup"><span class="vim-word">VIM</span><span class="brand-x">×</span><span class="brand-sber">СберСити</span></span>${n}${close?`<button class="icon-btn" data-a="close" aria-label="Закрыть виджет">${ic.close}</button>`:''}</div>${step?`<div class="prog"><i style="width:${step/6*100}%"></i></div><div class="back-row"><button class="icon-btn" data-a="back" aria-label="Назад" style="margin-left:-10px">${ic.back}</button></div>`:''}`;
+  }
+  render(soft){
+    const s=this.s,f=this[s.screen]?this[s.screen]():'';
+    const notch=this.root.querySelector('.notch');
+    const scroll=soft?(this.root.querySelector('.body')||{}).scrollTop:0;
+    const car=soft?(this.root.querySelector('.carousel')||{}).scrollLeft:0;
+    this.root.innerHTML=`<div class="flow ${soft?'':this.dir==='back'?'fx-back':'fx-in'}">${f}</div>`;
+    if(notch)this.root.prepend(notch);
+    const b=this.root.querySelector('.body');if(b&&scroll)b.scrollTop=scroll;
+    const c=this.root.querySelector('.carousel');
+    if(c){if(car)c.scrollLeft=car;c.addEventListener('scroll',()=>{const i=Math.round(c.scrollLeft/(c.children[0].offsetWidth+12));if(i!==s.resIdx){s.resIdx=i;this.root.querySelectorAll('.dots i').forEach((d,k)=>d.classList.toggle('on',k===i))}},{passive:true})}
+    const gs=this.root.querySelector('[data-strip]');
+    if(gs){gs.scrollLeft=s.photo*gs.clientWidth;let t;gs.addEventListener('scroll',()=>{cancelAnimationFrame(t);t=requestAnimationFrame(()=>{const i=Math.round(gs.scrollLeft/gs.clientWidth);if(i!==s.photo&&GL[i]){s.photo=i;const c=this.root.querySelector('#gcount');if(c)c.textContent=`${i+1} / ${GL.length} · ${GL[i]}`;this.root.querySelectorAll('.thumbs6 button').forEach((b,k)=>b.setAttribute('aria-pressed',k===i))}})},{passive:true})}
+    const gallery=this.root.querySelector('[data-gallery="apt"]');
+    if(gallery){let startX=0,startY=0;gallery.addEventListener('touchstart',e=>{const t=e.changedTouches[0];startX=t.clientX;startY=t.clientY},{passive:true});gallery.addEventListener('touchend',e=>{const t=e.changedTouches[0],dx=t.clientX-startX,dy=t.clientY-startY;if(Math.abs(dx)>45&&Math.abs(dx)>Math.abs(dy)){const n=APTS[s.apt].gal.length;s.photo=(s.photo+(dx<0?1:-1)+n)%n;this.render(true)}},{passive:true})}
+  }
+  /* screens */
+  home(){return `<div class="hero"><img src="${IMG.city}" alt="Жилой квартал СберСити у воды вечером">${this.sbar(true)}
+    <div class="hd">${SBER_CITY(18)}<button class="icon-btn" data-a="menu" aria-label="Меню">${ic.burger}</button></div>
+    <div class="copy"><h1>Город<br>для новой<br>жизни</h1><p>Современный район, где природа, технологии и комфорт становятся частью вашей повседневности.</p>
+    <button class="btn light" data-a="go" data-v="apt">Выбрать квартиру</button>
+    <button class="link-row" data-a="toast" data-v="В прототипе видео не подключено">${ic.play.replace('22','14').replace('22','14')} Смотреть видео о проекте</button></div></div>`}
+  apt(){const s=this.s,f=s.fil||'all',list=[0,1,2].filter(i=>f==='all'||APTS[i].beds===+f).sort((a,b)=>APTS[a].beds-APTS[b].beds);return `${this.sbar()}<div class="hd">${SBER_CITY(18)}<button class="icon-btn" data-a="menu" aria-label="Меню">${ic.burger}</button></div>
+    <div class="apt-catalog-head"><span class="eyebrow">КВАРТИРЫ С КЛЮЧАМИ · КВАРТАЛ В16</span><h2>Выберите квартиру</h2></div>
+    <div class="chips2">${[['all','Все'],['1','1-комн.'],['2','2-комн.'],['3','3-комн.']].map(([k,t])=>`<button data-a="fil" data-v="${k}" aria-pressed="${f===k}">${t}</button>`).join('')}</div>
+    <div class="apt-catalog-list">${list.map(i=>{const a=APTS[i];return `<article class="apt-card2"><div class="pl"><img src="${planURI(i)}" alt="Планировка"></div><div class="det"><h3>${a.short} ${String(a.area).replace('.',',')} м²</h3><b class="price num">${rub(a.price)}</b><small class="num">этаж ${a.floor} из ${a.tot} · кв. ${a.no} · корп. ${a.corp}</small><button class="vbtn" data-a="aptvim" data-v="${i}">Увидеть с мебелью ${ic.arrowL}</button></div></article>`}).join('')}</div>
+    <div class="foot apt-vim-foot"><div class="apt-vim-cta"><div class="apt-vim-lockup"><b>VIM</b><span>×</span><strong>СберСити</strong></div><div class="apt-vim-copy"><b>Не знаете, что выбрать?</b><small>Ответьте на 5 вопросов: подберём квартиру, интерьер и стоимость под ключ за 1–3 минуты.</small></div><button class="btn" data-a="go" data-v="widget">Подобрать квартиру с VIM <span aria-hidden="true">${ic.arrowL}</span></button></div></div>`}
+  widgetCard(){return `<div class="widget-kicker"><span class="kicker-dot"></span>ПЕРСОНАЛЬНЫЙ ПОДБОР</div><h3>Покажем квартиру с мебелью и точной ценой</h3><p>Ответьте на несколько вопросов, и мы подберём интерьер и стоимость под ключ.</p><button class="btn" data-a="go" data-v="q1">Начать</button><div class="widget-time"><span class="time-icon">${ic.check}</span><span>Это займёт <b>1–3 минуты</b></span><span class="time-sep"></span><span>5 коротких шагов</span></div>`}
+  feats(){return `<div class="feats">${[['apt','Квартира'],['sofa','Интерьер'],['coin','Цена'],['send','Заявка']].map(([i,t])=>`<div class="feat"><i>${ic[i]}</i>${t}</div>`).join('')}</div>`}
+  widget(){return `<div class="wtop"><img src="${IMG.living}" alt="Современный интерьер квартиры">${this.sbar(true)}<div class="hd" style="color:#fff"><span class="brand-lockup inverse"><span class="vim-word">VIM</span><span class="brand-x">×</span><span class="brand-sber">СберСити</span></span><button class="icon-btn" data-a="menu" aria-label="Меню">${ic.burger}</button></div></div>
+    <div class="widget-body"><div class="sheet"><button class="icon-btn x-btn" data-a="close" aria-label="Закрыть">${ic.close}</button>${this.widgetCard()}</div>${this.feats()}<div class="widget-reassurance"><span class="reassurance-icon">${ic.checkBig}</span><span><b>Всё в одном подборе</b><small>Квартира · интерьер · стоимость под ключ</small></span></div><div class="widget-preview"><h4>Что вы получите</h4><div class="widget-preview-grid"><div class="widget-preview-item"><img src="${IMG.living2}" alt="Пример интерьера"><b>Квартира</b><small>Подходящая планировка</small></div><div class="widget-preview-item"><img src="${IMG.dining}" alt="Пример оформления интерьера"><b>Интерьер</b><small>Цвета и мебель под вас</small></div><div class="widget-preview-item"><img src="${planURI(1)}" alt="Планировка квартиры"><b>Стоимость</b><small>Расчёт под ключ</small></div></div></div></div>`}
+  q1(){const s=this.s;return `${this.sbar()}${this.vhd(1)}<div class="body"><h2 class="q">Какой у вас образ жизни?</h2><p class="lead">Выберите вариант, который ближе всего к вашему ритму жизни</p>
+    <div class="opts">${LIFE.map(o=>`<button class="opt" data-a="life" data-v="${o.id}" aria-pressed="${s.life===o.id}"><img src="${IMG[o.img]}" alt=""><span class="t">${o.t}</span><span class="tick">${ic.check}</span></button>`).join('')}</div></div>
+    <div class="foot"><button class="btn" data-a="go" data-v="q2">Далее</button></div>`}
+  q2(){const s=this.s;return `${this.sbar()}${this.vhd(2)}<div class="body"><h2 class="q">Какой стиль интерьера вам ближе?</h2><p class="lead">Выберите один или несколько вариантов</p>
+    <div class="grid2">${STYLES.map(o=>{const on=s.styles.includes(o.id);return `<button class="style-card" data-a="style" data-v="${o.id}" aria-pressed="${on}"><span class="ph"><img src="${IMG['st_'+o.id]}" alt=""><span class="ck">${ic.check}</span></span><b>${o.t}</b></button>`}).join('')}</div></div>
+    <div class="foot"><button class="btn" data-a="go" data-v="q3">Далее</button></div>`}
+  list(step,title,lead,arr,key,next,multi){const s=this.s;return `${this.sbar()}${this.vhd(step)}<div class="body"><h2 class="q">${title}</h2><p class="lead">${lead}</p>
+    <div class="opts">${arr.map(o=>{const id=o.id||o,t=o.t||o,on=multi?s[key].includes(id):s[key]===id;return `<button class="opt" data-a="${multi?'extra':key}" data-v="${id}" aria-pressed="${on}"><span class="box">${ic.check}</span><span class="t num">${t}</span></button>`}).join('')}</div></div>
+    <div class="foot"><button class="btn" data-a="go" data-v="${next}">${(multi?s[key].length:s[key])?'Далее':'Пропустить'}</button></div>`}
+  q3(){return this.list(3,'Какая площадь вам подходит?','Выберите желаемый диапазон',AREA,'area','q4')}
+  q4(){return this.list(4,'Какой бюджет у вас на квартиру?','Укажите диапазон в рублях',BUDGET,'budget','q5')}
+  q5(){return this.list(5,'Какие дополнительные пожелания?','Выберите всё, что важно для вас',EXTRAS,'extras','result',true)}
+  result(){const s=this.s,r=this.ranked(),max=(BUDGET.find(b=>b.id===s.budget)||{max:1e9}).max;return `${this.sbar()}<div class="hd"><span class="brand-lockup"><span class="vim-word">VIM</span><span class="brand-x">×</span><span class="brand-sber">СберСити</span></span><span class="step num">6/6</span><button class="icon-btn" data-a="close" aria-label="Закрыть">${ic.close}</button></div><div class="prog"><i style="width:100%"></i></div>
+    <div class="body center"><div class="done-ic">${ic.checkBig}</div><h2 class="q" style="margin-top:0">Готово!</h2><p class="lead">Мы подобрали для вас 3 варианта квартир<br>в стиле «${this.style.t.toLowerCase()}»</p>
+    <div class="carousel">${r.map((i,k)=>{const a=APTS[i],ok=a.price<=max;return `<button class="res" data-a="pick" data-v="${i}"><img src="${IMG[a.gal[0]]}" alt=""><div class="in"><span class="chip badge">${k===0?'Лучшее совпадение':ok?'Подходит':'Чуть выше бюджета'}</span><h4>${a.rooms}</h4>${meta(a)}<div class="price num" style="font-size:18px">${rub(a.price)}</div></div></button>`}).join('')}</div>
+    <div class="dots">${r.map((_,k)=>`<i class="${k===s.resIdx?'on':''}"></i>`).join('')}</div></div>
+    <div class="foot"><button class="btn" data-a="pick" data-v="${r[s.resIdx]??r[0]}">Посмотреть вариант</button></div>`}
+  view(){const s=this.s,a=APTS[s.apt],g=a.gal;return `<div class="gal apt-main-gallery"><div class="gstrip" data-strip>${g.map((x,i)=>`<img src="${IMG[x]}" alt="Ракурс ${i+1}">`).join('')}</div>${this.sbar(true)}
+    <div class="ov"><button class="icon-btn apt-back-btn" data-a="results" aria-label="Вернуться к результатам подбора">${ic.back}</button><button class="icon-btn heart-sm" data-a="fav" aria-label="В избранное" style="color:${s.fav?'#FF8A80':'#fff'}">${ic.heart}</button></div><span class="count num" id="gcount">${s.photo+1} / ${g.length} · ${GL[s.photo]}</span></div>
+    <div class="body apt-view-body" style="display:grid;gap:12px;align-content:start"><div class="gallery-caption"><b>Фотографии квартиры</b><span>Листайте фото свайпом или выберите миниатюру</span></div>
+    <div class="thumbs6" aria-label="Выбрать фотографию">${g.map((x,i)=>`<button data-a="photo" data-v="${i}" aria-pressed="${s.photo===i}" aria-label="${GL[i]}"><img src="${IMG[x]}" alt=""></button>`).join('')}</div>
+    <div class="apt-view-heading"><div><span class="eyebrow">ВАШ ВАРИАНТ</span><h2 class="q" style="margin:3px 0 5px">${a.rooms}</h2></div><span class="apt-fit-pill">Подходит вам</span></div>${meta(a)}
+    <div class="apt-price-card"><div><span>Стоимость квартиры</span><b class="price num">${rub(a.price)}</b></div><small>${rub(a.ppm)} за м²<br>Квартал В16 · корпус ${a.corp}</small></div>
+    <div class="tabs"><button data-a="tab" data-v="plan" aria-pressed="${s.tab==='plan'}">Планировка</button><button data-a="tab" data-v="int3" aria-pressed="false">Интерьер</button><button data-a="tab" data-v="3d" aria-pressed="false">3D-тур</button></div>
+    ${s.tab==='plan'?`<div class="plan"><img src="${planURI(s.apt)}" alt="Планировка квартиры"><p>Условная схема планировки: точные размеры комнат — в проектной документации.</p></div>`:`<div class="apt-info-card"><div class="apt-info-icon">${ic.home}</div><div><b>Продумано для повседневной жизни</b><p>Пространство можно адаптировать под ваш ритм: выбрать интерьер, материалы и комплектацию, а затем увидеть общую стоимость.</p></div></div>`}
+    <div class="apt-details-grid"><div><b>${String(a.area).replace('.',',')} м²</b><span>Общая площадь</span></div><div><b>${a.beds}</b><span>${a.beds===1?'спальня':'спальни'}</span></div><div><b>${a.floor} из ${a.tot}</b><span>Этаж</span></div></div>
+    <div class="foot-inline"><button class="btn" data-a="go" data-v="interior">Выбрать интерьер и комплектацию</button></div></div>`}
+  interior(){const s=this.s,a=APTS[s.apt],st=this.style,variant=s.sw===0?{name:st.col,caption:`Подобранная концепция в стиле ${st.t.toLowerCase()}.`,img:st.img}:INTERIOR_PALETTES[s.sw%INTERIOR_PALETTES.length],tot=a.price+furnFor(a,st);return `${this.sbar()}<div class="hd"><span class="brand-lockup"><span class="vim-word">VIM</span><span class="brand-x">×</span><span class="brand-sber">СберСити</span></span><button class="icon-btn" data-a="back" aria-label="Назад">${ic.close}</button></div>
+    <div class="body interior-body" style="display:grid;gap:14px;align-content:start;padding-top:4px"><div class="gal interior-visual" style="height:236px;border-radius:18px;overflow:hidden"><img src="${IMG[variant.img]}" alt="${variant.name} интерьер" ><span class="interior-tag">ПАЛИТРА ${s.sw+1} ИЗ ${INTERIOR_PALETTES.length}</span></div>
+    <div><span class="eyebrow">ВАШ ИНТЕРЬЕР</span><h2 class="q" style="margin:3px 0 3px;font-size:21px">${variant.name} палитра</h2><p class="lead" style="margin:0">${variant.caption}</p><p class="interior-style-note">Стиль проекта: <b>${st.t}</b></p></div>
+    <div class="sw-label">Выберите цветовое настроение</div><div class="sw">${st.sw.map((c,i)=>`<button data-a="sw" data-v="${i}" aria-pressed="${s.sw===i}" aria-label="Палитра ${INTERIOR_PALETTES[i%INTERIOR_PALETTES.length].name}" title="${INTERIOR_PALETTES[i%INTERIOR_PALETTES.length].name}" style="background:${c}"></button>`).join('')}</div>
+    <div class="interior-note"><span class="note-icon">${ic.sofa||ic.apt}</span><span>Мебель, свет и декор подобраны в единой концепции. Выбирайте палитру — визуализация и описание обновятся.</span></div>
+    ${s.priced?`<div class="total reveal num"><div class="ln"><span>Квартира ${a.short}, ${String(a.area).replace('.',',')} м²</span><b>${rub(a.price)}</b></div><div class="ln"><span>Мебель, свет и техника</span><b>${rub(furnFor(a,st))}</b></div><div class="sum"><span>Итого под ключ</span><b>${rub(tot)}</b></div></div>`:''}</div>
+    <div class="foot">${s.priced?`<button class="btn" data-a="go" data-v="lead">Оставить заявку</button>`:`<button class="btn" data-a="price">Узнать стоимость</button>`}<button class="center" data-a="toast" data-v="Каталог товаров откроется после интеграции" style="width:100%;margin-top:10px;font-size:12px;color:var(--muted)">Смотреть все товары</button></div>`}
+  tour(){const s=this.s,R=ROOMS,r=R[s.room];return `${this.sbar()}<div class="hd"><span class="brand-lockup"><span class="vim-word">VIM</span><span class="brand-x">×</span><span class="brand-sber">СберСити</span></span><button class="icon-btn" data-a="back" aria-label="Закрыть">${ic.close}</button></div>
+    <div class="body tourbody"><div><h2 class="q" style="margin:0">3D-тур</h2><p class="lead" style="margin:4px 0 0">Пройдитесь по квартире: выберите комнату или точку на плане</p></div>
+    <div class="tour ${s.playing?'playing':''}"><img src="${IMG[r[0]]}" alt="${r[1]}">${s.playing?`<span class="live"><i></i>${r[1]}</span><span class="compass">Тяните, чтобы осмотреться</span><button class="icon-btn" data-a="play" aria-label="Пауза" style="position:absolute;right:10px;top:10px;color:#fff;background:rgba(0,0,0,.35)">${ic.pause}</button>`:`<button class="playb" data-a="play"><span>${ic.play}</span>Запустить тур</button>`}</div>
+    <div class="room-chips">${R.map((x,i)=>`<button data-a="room" data-v="${i}" aria-pressed="${s.room===i}">${x[1]}</button>`).join('')}</div>
+    <div class="apt-info-card"><div class="apt-info-icon">${ic.cube}</div><div><b>${r[1]}</b><p>${r[2]}</p></div></div>
+    <div class="plan"><div class="pw"><img src="${planURI(s.apt)}" alt="План квартиры">${R.map((x,i)=>`<button class="pin" data-a="room" data-v="${i}" aria-pressed="${s.room===i}" aria-label="${x[1]}" style="left:${planPin(s.apt,i)[0]}%;top:${planPin(s.apt,i)[1]}%"></button>`).join('')}</div><p>Зелёная точка показывает, где вы находитесь</p></div></div>
+    <div class="foot"><button class="btn" data-a="go" data-v="interior">Выбрать интерьер и узнать цену</button></div>`}
+  lead(){const s=this.s,a=APTS[s.apt],e=s.errors;return `${this.sbar()}<div class="hd"><span class="brand-lockup"><span class="vim-word">VIM</span><span class="brand-x">×</span><span class="brand-sber">СберСити</span></span><button class="icon-btn" data-a="back" aria-label="Назад">${ic.close}</button></div>
+    <div class="body" style="display:grid;gap:14px;align-content:start;padding-top:0"><h2 class="q" style="margin:0">Финальная подборка</h2>
+    <div class="mini"><img src="${IMG[this.style.img]}" alt=""><div class="t"><h4>${a.rooms}</h4>${meta(a)}<b class="num" style="font-size:16px">${rub(a.price)}</b><span style="font-size:11px;color:var(--green-2)">Интерьер: ${this.style.t.toLowerCase()} · +${rub(furnFor(a,this.style))}</span></div></div>
+    <div class="field ${e.name?'err':''}"><label for="${this.uid('n')}">Имя</label><input id="${this.uid('n')}" data-f="name" value="${esc(s.name)}" placeholder="Как к вам обращаться" autocomplete="name">${e.name?`<span class="e">${e.name}</span>`:''}</div>
+    <div class="field ${e.phone?'err':''}"><label for="${this.uid('p')}">Телефон</label><input id="${this.uid('p')}" data-f="phone" value="${esc(s.phone)}" placeholder="+7 999 123-45-67" inputmode="tel" autocomplete="tel">${e.phone?`<span class="e">${e.phone}</span>`:''}</div>
+    <button class="consent" role="checkbox" aria-checked="${s.consent}" data-a="consent" style="${e.consent?'color:var(--danger)':''}"><span class="box">${ic.check}</span>Согласен на обработку персональных данных</button>
+    <p class="center" style="margin:0;font-size:12px;color:var(--muted)">В демо-версии данные не отправляются. После интеграции заявка поступит в отдел продаж.<br>Или напишите удобным способом:</p>
+    <div class="contacts"><button data-a="toast" data-v="Здесь откроется звонок в отдел продаж"><i>${ic.phone}</i>Звонок</button><button data-a="toast" data-v="Здесь откроется чат WhatsApp"><i>${ic.chat}</i>WhatsApp</button><button data-a="toast" data-v="Здесь откроется чат Telegram"><i>${ic.plane}</i>Telegram</button></div></div>
+    <div class="foot"><button class="btn" data-a="submit">Оставить заявку</button></div>`}
+  uid(k){return (this.opt.embedded?'m':'p')+'-'+k}
+  done(){const n=esc(this.s.name.trim());return `<div class="dark"><img src="${IMG.cityd}" alt="">${this.sbar(true)}<div class="hd" style="color:#fff"><span class="brand-lockup inverse"><span class="vim-word">VIM</span><span class="brand-x">×</span><span class="brand-sber">СберСити</span></span></div><div class="mid"><div class="ring">${ic.checkBig}</div><h2>Ваша заявка отправлена!</h2><p>Наш менеджер свяжется с вами<br>в течение 15 минут</p><button class="btn light sm" data-a="home" style="margin-top:14px;width:240px">Вернуться на сайт</button></div>
+    <button class="save" data-a="toast" data-v="PDF с подборкой появится после интеграции"><i>${ic.file}</i><span>Сохранить подборку<small>в PDF</small></span></button></div>`}
+  menu(){return `${this.sbar()}<div class="hd"><span class="brand-lockup" style="font-size:25px"><span class="vim-word">VIM</span><span class="brand-x">×</span><span class="brand-sber">СберСити</span></span><button class="icon-btn" data-a="back" aria-label="Закрыть меню">${ic.close}</button></div>
+    <div class="menu-list">${[['home','Главная','home'],['search','Подбор квартиры','widget'],['sofa','Интерьеры','interior'],['cube','3D-тур','tour'],['info','О проекте СберСити','']].map(([i,t,to])=>`<button ${to?`data-a="go" data-v="${to}"`:'data-a="toast" data-v="Страница проекта на сайте СберСити"'}><i>${ic[i]}</i>${t}</button>`).join('')}</div>
+    <div class="promo"><img src="${IMG.city}" alt=""><div>${SBER_CITY(20)}<p>Больше, чем место. Это образ жизни.</p></div></div>`}
+}
+
+/* ---------- mobile mount ---------- */
+const mapEl=$('#map');
+mapEl.innerHTML=SCREENS.map(([id,t],i)=>`<li><button data-id="${id}"><span>${i+1}</span>${t}</button></li>`).join('');
+function syncMap(id){mapEl.querySelectorAll('button').forEach(b=>b.setAttribute('aria-current',b.dataset.id===id));const sc=SCREENS.find(x=>x[0]===id);if(sc){$('#nowTitle').textContent=sc[1];$('#nowText').textContent=sc[2]}}
+const mob=new Flow($('#phone'),{onChange:syncMap});syncMap('home');
+mapEl.addEventListener('click',e=>{const b=e.target.closest('button');if(b){mob.s.hist=[];mob.go(b.dataset.id,false);mob.s.hist=b.dataset.id==='home'?[]:['home']}});
+
+/* ---------- modal ---------- */
+let modalFlow=null;
+function openModal(start){
+  $('#modal').hidden=false;const p=$('#modalPanel');p.innerHTML='';
+  modalFlow=new Flow(p,{embedded:true,start,onClose:closeModal,apt:deskApt,styles:[deskStyle]});
+}
+function closeModal(){$('#modal').hidden=true;$('#modalPanel').innerHTML='';modalFlow=null}
+$('#modal').addEventListener('click',e=>{if(e.target.id==='modal')closeModal()});
+addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#modal').hidden)closeModal()});
+Flow.prototype.widgetEmbedded=function(){};
+
+/* ---------- desktop ---------- */
+let deskPage='home',deskRooms='all',deskStyle='modern',deskWidget=true,deskTab='plan';
+const sbLogo='<span class="slogo"><svg width="64" height="24" viewBox="0 0 64 24" fill="none" stroke="#1B1B1B" stroke-width="1.6" stroke-linecap="round"><path d="M2 5c9-5 22-3 34 1 7 2 3 7-5 7-9 0-18-3-14-8"/><path d="M28 12c8 2 18 1 30-6"/></svg><b>СБЕР СИТИ</b></span>';
+function dnav(){return `<div class="snav"><nav>${['Квартиры','Способы покупки','Недвижимость ▾','Покупателям ▾','Онлайн'].map((t,i)=>`<a ${i===0?'data-d="page:home"':''}>${t}</a>`).join('')}</nav>${sbLogo}<div class="sr"><span>Тур 360</span><span>+7 (495) 151-91-87</span><button class="sico" data-d="fav" aria-pressed="${!!deskFav[deskApt]}" aria-label="Избранное">${ic.heart}</button><button class="wr" data-d="toast:Чат откроется на sbercity.ru">Написать нам</button><span>Войти</span></div></div>`}
+function deskHome(){
+  const list=deskRooms==='all'?[0,1,2]:[{'1':1,'2':0,'3':2}[deskRooms]];
+  return `${dnav()}<section class="dhero"><img src="${IMG.cityd}" alt="Жилой квартал СберСити">
+   <div class="tx"><span class="eb">Жилой район будущего</span><h1>СберСити — город,<br>в котором хочется жить</h1><p>Современная архитектура, природа, инфраструктура и технологии для комфортной жизни.</p>
+   <div class="ctas"><button class="btn ghost" style="color:#fff;border-color:rgba(255,255,255,.5)" data-d="page:apt">Узнать больше</button><span class="link-row" style="font-size:13px">${ic.play.replace(/22/g,'16')} Видео о проекте</span></div></div>
+   ${deskWidget?`<div class="dw"><button class="icon-btn x-btn" data-d="wclose" aria-label="Свернуть виджет">${ic.close}</button><span class="brand-lockup" style="font-size:20px"><span class="vim-word">VIM</span><span class="brand-x">×</span><span class="brand-sber">СберСити</span></span><h3>Найдём квартиру, которая подойдёт именно вам</h3><p>Ответьте на несколько вопросов, и мы подберём квартиру, интерьер и точную стоимость.</p><button class="btn" data-d="modal:q1">Начать</button><div class="small">Это займёт 1–3 минуты</div><div class="feats">${[['apt','Квартира'],['sofa','Интерьер'],['coin','Цена'],['send','Заявка']].map(([i,t])=>`<div class="feat"><i>${ic[i]}</i>${t}</div>`).join('')}</div></div>`
+   :`<button class="vim-fab dw-min" style="position:absolute;right:48px;bottom:30px" data-d="wopen"><b>VIM</b><span>Подобрать квартиру<br><span style="opacity:.7">за 1–3 минуты</span></span></button>`}</section>
+   <section class="choose"><h2>Выберите квартиру</h2><div class="chips">${[['all','Все'],['1','1-комнатные'],['2','2-комнатные'],['3','3-комнатные']].map(([k,t])=>`<button data-d="rooms:${k}" aria-pressed="${deskRooms===k}">${t}</button>`).join('')}<span class="sp num">Квартал В16 · пилотная подборка</span></div>
+   <div class="cards">${list.map(i=>{const a=APTS[i];return `<button class="dcard" data-d="apt:${i}"><img src="${IMG[a.gal[0]]}" alt=""><div class="in"><h4>${a.rooms}</h4>${meta(a)}<div class="price num" style="font-size:20px">${rub(a.price)}</div></div></button>`}).join('')}</div></section>`}
+let deskApt=0;
+let deskFav={},deskBA=50,deskZoom=0;
+const FEATS=[['Гардеробная','Отдельное место для хранения вещей'],['Балкон','Дополнительное пространство для отдыха'],['Увеличенные потолки','Больше света и воздуха в комнатах']];
+const featCard=a=>`<div class="sbcard"><h3 class="sh">Особенности квартиры</h3><div class="featgrid">${a.feats.map(([t,d])=>`<div class="feat2"><i></i><div><b>${t}</b><small>${d}</small></div></div>`).join('')}</div></div>`;
+const mk=(a)=>String(a.area).replace('.',',');
+function floorSVG(a){return `<div class="pv"><svg viewBox="0 0 520 330" style="width:86%;margin:auto"><rect x="10" y="150" width="500" height="30" fill="#E3EAEE"/>${[0,1,2,3,4,5].flatMap(i=>[`<rect x="${14+i*83}" y="14" width="77" height="130" rx="4" fill="${i===2?'#3E8F96':'#D5DEE4'}"/>`,`<rect x="${14+i*83}" y="186" width="77" height="130" rx="4" fill="#D5DEE4"/>`]).join('')}<text x="${14+2*83+38}" y="86" text-anchor="middle" fill="#fff" font-size="13" font-weight="600">кв. ${a.no.split('-').pop()}</text><text x="260" y="170" text-anchor="middle" fill="#7A8A93" font-size="11">коридор · лифты</text></svg><div class="pdir">Этаж ${a.floor} · ваша квартира выделена</div></div>`}
+function genSVG(){return `<div class="pv"><svg viewBox="0 0 520 330" style="width:86%;margin:auto"><rect width="520" height="330" rx="8" fill="#E8F0E8"/>${[['В14',40,40],['В16',190,60],['В19',350,40],['В20',60,190],['В15',250,200]].map(([t,x,y])=>`<rect x="${x}" y="${y}" width="120" height="90" rx="6" fill="${t==='В16'?'#3E8F96':'#CBD7DD'}"/><text x="${x+60}" y="${y+50}" text-anchor="middle" font-size="15" font-weight="600" fill="${t==='В16'?'#fff':'#5C6B73'}">${t}</text>`).join('')}</svg><div class="pdir">Квартал В16 · пилотный квартал VIM</div></div>`}
+function planView(a,st){
+  if(deskTab==='floor')return floorSVG(a);if(deskTab==='gen')return genSVG();
+  if(deskTab==='vim')return `<div class="pv vimv"><img class="pimg2" src="${IMG[st.img]}" alt="Интерьер ${st.t}"><span class="vbadge">VIM · визуализация квартиры</span><div class="vchips">${STYLES.map(x=>`<button data-d="style:${x.id}" aria-pressed="${deskStyle===x.id}">${x.t}</button>`).join('')}</div><button class="vopen" data-d="modal:tour">Открыть 3D-тур</button></div>`;
+  return `<div class="pv"><div class="ptag"><b>${a.beds}к</b><span>${mk(a)} м²</span><span>${a.no}</span></div><svg class="compass" width="64" height="64" viewBox="0 0 64 64" fill="none" stroke="#7CBFA8" stroke-width="2"><circle cx="32" cy="34" r="20"/><path d="M32 4v14" stroke="#222"/></svg><img class="pimg" style="transform:scale(${1+deskZoom*.2})" src="${planURI(deskApt)}" alt="Планировка"><div class="zoom"><button data-d="zoom:1" aria-label="Приблизить">+</button><button data-d="zoom:-1" aria-label="Отдалить">−</button></div><div class="pdir">↓ город</div></div>`}
+function deskAptPage(){
+  const a=APTS[deskApt],st=STYLES.find(x=>x.id===deskStyle),m2=rub(a.ppm),f=furnFor(a,st),parts=[['Мебель',Math.round(f*.62)],['Свет и декор',Math.round(f*.18)],['Техника',f-Math.round(f*.62)-Math.round(f*.18)]];
+  return `${dnav()}<div class="sbpage"><button class="crumb" data-d="page:home" style="margin-bottom:14px">${ic.arrowL} К каталогу</button>
+  <div class="sbgrid"><div class="sbl"><div class="sbcard"><div class="pvwrap">${planView(a,st)}</div>
+   <div class="ptabs">${[['plan','С мебелью'],['floor','На этаже'],['gen','На генплане'],['vim','✦ Интерьер VIM']].map(([k,t])=>`<button data-d="tab:${k}" class="${k==='vim'?'vt':''}" aria-pressed="${deskTab===k}">${t}</button>`).join('')}</div></div>
+   <div class="sbcard stat4">${[['Стоимость за м²',m2],['Общая площадь',mk(a)+' м²'],['Жилая площадь',String(a.live).replace('.',',')+' м²'],['Высота потолков',a.ceil+' м']].map(([k,v])=>`<div><small>${k}</small><b class="num">${v}</b></div>`).join('')}</div>${featCard(a)}</div>
+  <div class="sbr"><div class="sbcard"><div class="thead"><div><h1>${a.rooms.replace(' квартира','')}, ${mk(a)} м²</h1><div class="sprice num">${rub(a.price)}</div></div><div class="ticons"><button data-d="toast:Ссылка скопирована">⇪</button><button data-d="toast:Откроется печать">⎙</button><button data-d="fav" aria-pressed="${!!deskFav[deskApt]}" aria-label="В избранное">${ic.heart}</button></div></div>
+   <div class="srows">${[['Квартал',QUARTER+' ›'],['Корпус и секция',a.corp+' / секц. '+a.sec],['Номер квартиры',a.no],['Класс жилья','<i class="tl">'+CLS+' ›</i>'],['Выдача ключей',KEYS],['Этаж',a.floor+' из '+a.tot]].map(([k,v])=>`<div><span>${k}</span><b>${v}</b></div>`).join('')}</div>
+   <div class="stags">${a.tags.map(t=>`<span>${t}</span>`).join('')}</div><div class="bookrow"><button class="wr bookbtn" data-d="toast:Бронирование откроется на sbercity.ru">Забронировать</button><button class="vimbtn" data-d="vimgo"><b>VIM</b> Увидеть с мебелью</button></div></div>
+  <div class="sbcard"><h3 class="sh">Отделка</h3><div class="fopt"><span class="fic">▤</span><b>Без отделки</b></div>
+   <button class="vimteaser" data-d="vimgo"><span class="vl"><b>VIM</b></span><span><b>Посмотреть эту квартиру с мебелью</b><small>Интерьер, 3D-тур и цена под ключ за 1–3 минуты</small></span><span class="go">↓</span></button></div>
+   </div></div>
+  <section class="vimsec" id="vimSec"><div class="vl2"><div class="vtop"><span class="brand-lockup inverse"><span class="vim-word">VIM</span><span class="brand-x">×</span><span class="brand-sber">СберСити</span></span><span class="rec">Виджет VIM</span></div>
+   <h2>Эта квартира может выглядеть так</h2><p>Выберите стиль: покажем квартиру с мебелью, светом и техникой и сразу посчитаем цену под ключ.</p>
+   <div class="vst">${STYLES.map(x=>`<button data-d="style:${x.id}" aria-pressed="${deskStyle===x.id}"><img src="${IMG['st_'+x.id]}" alt=""><span>${x.t}</span></button>`).join('')}</div>
+   <div class="vsum num"><div class="ln"><span>Квартира</span><b>${rub(a.price)}</b></div>${parts.map(([k,v])=>`<div class="ln"><span>${k}</span><b>${rub(v)}</b></div>`).join('')}<div class="sum"><span>Под ключ</span><b>${rub(a.price+f)}</b></div></div>
+   <div class="vcta"><button class="btn wh" data-d="modal:tour">Открыть 3D-тур</button><button class="btn out" data-d="modal:widget">Подобрать за 1–3 минуты</button><button class="btn out" data-d="modal:lead">Оставить заявку</button></div></div>
+  <div class="vr2"><div class="ba" style="--p:${deskBA}%"><img class="i" src="${IMG[st.img]}" alt=""><div class="pl"><img src="${planURI(deskApt)}" alt=""></div><span class="lb l">Было: планировка</span><span class="lb r">Стало: с VIM</span><i class="bar"></i><input type="range" id="ba" min="0" max="100" value="${deskBA}" aria-label="Сравнить планировку и интерьер"></div>
+   <div class="proof"><div><b>25 000+</b><span>проектов создано в VIM</span></div><div><b>1–3 мин</b><span>от вопросов до проекта</span></div><div><b>ЖК МЫС</b><span>уже работает у MR Group</span></div></div></div></section></div>`}
+function renderDesk(){
+  $('#browser').innerHTML=`<div class="chrome"><div class="dots3"><i></i><i></i><i></i></div><div class="tabsw"><button data-d="page:home" aria-pressed="${deskPage==='home'}">Главная</button><button data-d="page:apt" aria-pressed="${deskPage==='apt'}">Карточка квартиры</button></div><div class="url">sbercity.ru${deskPage==='apt'?'/kvartiry/'+APTS[deskApt].no:''}</div></div>${deskPage==='home'?deskHome():deskAptPage()}`;
+  fitDesk();
+}
+$('#browser').addEventListener('click',e=>{
+  const b=e.target.closest('[data-d]');if(!b)return;const [k,v]=b.dataset.d.split(':');
+  if(k==='page'){deskPage=v;renderDesk();$('#deskWrap').scrollIntoView({block:'start'})}
+  else if(k==='rooms'){deskRooms=v;renderDesk()}
+  else if(k==='apt'){deskApt=+v;deskPage='apt';renderDesk()}
+  else if(k==='style'){deskStyle=v;renderDesk()}
+  else if(k==='tab'){deskTab=v;renderDesk()}
+  else if(k==='fav'){deskFav[deskApt]=!deskFav[deskApt];renderDesk()}
+  else if(k==='zoom'){deskZoom=Math.max(0,Math.min(4,deskZoom+ +v));renderDesk()}
+  else if(k==='toast'){dtoast(v)}
+  else if(k==='vimgo'){const el=$('#vimSec');el.scrollIntoView({behavior:'smooth',block:'start'});el.classList.remove('pulse');void el.offsetWidth;el.classList.add('pulse')}
+  else if(k==='wclose'){deskWidget=false;renderDesk()}
+  else if(k==='wopen'){deskWidget=true;renderDesk()}
+  else if(k==='modal'){openModal(v)}
+});
+function dtoast(t){let e=$('#dtoast');if(!e){e=document.createElement('div');e.id='dtoast';e.className='dtoast';document.body.appendChild(e)}e.textContent=t;e.classList.add('on');clearTimeout(e.t);e.t=setTimeout(()=>e.classList.remove('on'),1800)}
+$('#browser').addEventListener('input',e=>{if(e.target.id==='ba'){deskBA=+e.target.value;e.target.parentElement.style.setProperty('--p',deskBA+'%')}});
+function fitDesk(){const w=$('#deskWrap'),br=$('#browser');const sc=Math.min(1,w.clientWidth/1282);br.style.transform=`scale(${sc})`;w.style.height=(br.offsetHeight*sc+16)+'px'}
+addEventListener('resize',()=>{if(!$('#deskView').hidden)fitDesk()});
+
+/* ---------- mode switch ---------- */
+function setMode(m){
+  const d=m==='desk';$('#mobView').hidden=d;$('#deskView').hidden=!d;
+  $('#modeMob').setAttribute('aria-pressed',!d);$('#modeDesk').setAttribute('aria-pressed',d);
+  if(d)renderDesk();
+  try{localStorage.setItem('vim-mode',m)}catch(e){}
+}
+$('#modeMob').onclick=()=>setMode('mob');$('#modeDesk').onclick=()=>setMode('desk');
+try{if(location.hash==='#desktop'||localStorage.getItem('vim-mode')==='desk')setMode('desk')}catch(e){}
+</script>
+</body>
+</html>
